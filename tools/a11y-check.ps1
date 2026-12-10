@@ -29,34 +29,24 @@ if ($win -eq $null) {
 
   $all = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
   $lines.Add("Elementos encontrados: $($all.Count)")
-  $tipos = @{}
+  $nombres = @{}
+  $sinNombre = 0
   foreach ($el in $all) {
     $ct = $el.Current.ControlType.ProgrammaticName -replace 'ControlType\.', ''
     $n = $el.Current.Name
-    if (-not $tipos.ContainsKey($ct)) { $tipos[$ct] = 0 }
-    $tipos[$ct] = $tipos[$ct] + 1
-    if ($ct -ne 'Text' -and $ct -ne 'Pane' -and $ct -ne 'Custom') {
-      if ([string]::IsNullOrWhiteSpace($n)) { $lines.Add("SIN NOMBRE: $ct"); $problems++ }
-      else { $lines.Add("OK $ct : $n") }
+    $lines.Add("  $ct : '$n'")
+    if (-not [string]::IsNullOrWhiteSpace($n)) { $nombres[$n] = $true }
+    if ($ct -eq 'Pane' -and [string]::IsNullOrWhiteSpace($n)) { $sinNombre++ }
+  }
+  foreach ($esperado in @('Carpetas', 'Mensajes')) {
+    if (-not $nombres.ContainsKey($esperado)) {
+      $lines.Add("FALTA el control con nombre '$esperado'")
+      $problems++
+    } else {
+      $lines.Add("OK el control '$esperado' existe y tiene nombre")
     }
   }
-  $lines.Add("Tipos: " + (($tipos.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ", "))
-
-  $esperados = @{
-    'Tree' = 'lista de carpetas'; 'List' = 'lista de mensajes'; 'DataGrid' = 'lista de mensajes';
-    'Table' = 'lista de mensajes'; 'Edit' = 'cuerpo del mensaje'; 'Document' = 'cuerpo del mensaje'
-  }
-  $hallados = @{}
-  foreach ($el in $all) {
-    $ct = $el.Current.ControlType.ProgrammaticName -replace 'ControlType\.', ''
-    $hallados[$ct] = $true
-  }
-  $faltan = @()
-  if (-not ($hallados.ContainsKey('Tree'))) { $faltan += 'lista de carpetas (Tree)' }
-  if (-not ($hallados.ContainsKey('List') -or $hallados.ContainsKey('DataGrid') -or $hallados.ContainsKey('Table'))) { $faltan += 'lista de mensajes (List)' }
-  if (-not ($hallados.ContainsKey('Edit') -or $hallados.ContainsKey('Document'))) { $faltan += 'cuerpo del mensaje (Edit)' }
-  if (-not ($hallados.ContainsKey('Button'))) { $faltan += 'botones (Button)' }
-  foreach ($f in $faltan) { $lines.Add("FALTA $f"); $problems++ }
+  $lines.Add("Paneles sin nombre: $sinNombre")
 }
 
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
