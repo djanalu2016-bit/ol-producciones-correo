@@ -3,9 +3,11 @@
 //   CORREO_IMAP_HOST, CORREO_IMAP_PORT, CORREO_IMAP_TLS (1/0)
 //   CORREO_SMTP_HOST, CORREO_SMTP_PORT, CORREO_SMTP_TLS, CORREO_SMTP_STARTTLS
 //   CORREO_USER, CORREO_PASS_FILE (ruta de un archivo con la contrasena)
+#include <chrono>
 #include <cstdlib>
 #include <fstream>
 #include <string>
+#include <thread>
 
 #include "imap.h"
 #include "message.h"
@@ -45,15 +47,25 @@ TEST(live_tls_handshake_sin_credenciales) {
     return;
   }
   std::string err;
-  ImapClient gmail("imap.gmail.com", 993, true, "x@example.com", "no-es-clave", 20000);
-  bool ok = gmail.connect(err);
+  bool ok = false;
+  for (int intento = 1; intento <= 3 && !ok; intento++) {
+    if (intento > 1) std::this_thread::sleep_for(std::chrono::seconds(2));
+    ImapClient gmail("imap.gmail.com", 993, true, "x@example.com", "no-es-clave", 20000);
+    err.clear();
+    ok = gmail.connect(err);
+    gmail.logout();
+  }
   printf("   imap.gmail.com: %s %s\n", ok ? "conecto" : "FALLO", err.c_str());
-  gmail.logout();
   std::string err2;
-  ImapClient propio("mail.olproducciones.com", 993, true, "x@example.com", "no-es-clave", 20000);
-  bool ok2 = propio.connect(err2);
+  bool ok2 = false;
+  for (int intento = 1; intento <= 3 && !ok2; intento++) {
+    if (intento > 1) std::this_thread::sleep_for(std::chrono::seconds(2));
+    ImapClient propio("mail.olproducciones.com", 993, true, "x@example.com", "no-es-clave", 20000);
+    err2.clear();
+    ok2 = propio.connect(err2);
+    propio.logout();
+  }
   printf("   mail.olproducciones.com: %s %s\n", ok2 ? "conecto" : "FALLO", err2.c_str());
-  propio.logout();
   CHECK(ok);
   CHECK(ok2);
 }
