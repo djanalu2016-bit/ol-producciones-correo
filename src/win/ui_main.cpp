@@ -10,6 +10,7 @@
 #include "resource.h"
 #include "ui.h"
 #include "util.h"
+#include "version.h"
 
 namespace correo {
 namespace ui {
@@ -758,8 +759,8 @@ bool createMainWindow(HINSTANCE hinst, int nCmdShow) {
     layoutChildren(hwnd);
   }
   if (g_dialogoPruebaActualizacion) {
-    mostrarDialogoActualizacion(L"1.1.0", L"Corrección de errores y mejoras de accesibilidad.",
-                                true, true);
+    mostrarDialogoActualizacion(widen(CORREO_VERSION).c_str(),
+                                L"Corrección de errores y mejoras de accesibilidad.", true, true);
   }
   HACCEL accel = LoadAcceleratorsW(hinst, MAKEINTRESOURCEW(IDR_ACCEL));
   MSG msg;
