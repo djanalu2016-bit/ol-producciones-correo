@@ -248,6 +248,8 @@ std::unique_ptr<Stream> makeTlsStream(Socket&& sock, const std::string& host, in
   DWORD outFlags = 0;
   ss = InitializeSecurityContext(&cred, nullptr, const_cast<wchar_t*>(hostW.c_str()), flags, 0, 0,
                                  nullptr, 0, &ctx, &outDesc, &outFlags, &expiry);
+  // El primer paso ya creo el contexto del saludo: hay que usarlo en los siguientes.
+  if (ss == SEC_I_CONTINUE_NEEDED || ss == SEC_E_OK || ss == SEC_E_INCOMPLETE_MESSAGE) haveCtx = true;
   // Nota: el bloque siguiente completa el handshake.
   std::vector<char> inData;
   std::string leftover;
