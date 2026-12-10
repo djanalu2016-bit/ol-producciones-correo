@@ -41,6 +41,18 @@ programa avisa cuando Gmail rechaza el acceso por ese motivo.
 Las contraseñas se guardan cifradas con la protección de Windows (DPAPI), atadas a la
 cuenta de usuario de la computadora, en `%APPDATA%\OL Producciones Correo\cuentas.ini`.
 
+## Actualizaciones
+
+El programa busca actualizaciones solo, una vez al día, al abrirse. Si hay una versión nueva la
+descarga, comprueba la firma y el SHA-256 contra lo que publicó OL Producciones y recién entonces
+pregunta si la instala: al aceptar se cierra, se actualiza y se vuelve a abrir solo. Si algo no
+cuadra, no instala nada y el programa sigue funcionando como estaba. También se puede pedir a mano
+en **Ayuda > Buscar actualizaciones**.
+
+Las cuentas y las contraseñas guardadas no se tocan al actualizar: viven en
+`%APPDATA%\OL Producciones Correo\cuentas.ini`, fuera de la carpeta del programa, así que
+instalar una versión encima de otra conserva todo.
+
 ## Como esta hecho
 
 - C++17, sin dependencias externas en Windows: interfaz Win32 nativa (arbol, lista,

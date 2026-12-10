@@ -6,52 +6,81 @@ param(
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 
-$proc = Start-Process -FilePath $Exe -ArgumentList @("--demo-ui") -PassThru
-Start-Sleep -Seconds $WaitSeconds
+function RevisarProceso {
+  param([string]$Argumentos, [string]$Etiqueta, [string[]]$NombresEsperados, [string[]]$TextosEsperados)
 
-$lines = New-Object System.Collections.Generic.List[string]
-$problems = 0
-$root = [System.Windows.Automation.AutomationElement]::RootElement
-$cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $proc.Id)
-$win = $null
-for ($i = 0; $i -lt 20 -and $win -eq $null; $i++) {
-  Start-Sleep -Milliseconds 500
-  $win = $root.FindFirst([System.Windows.Automation.TreeScope]::Children, $cond)
-}
+  $proc = Start-Process -FilePath $Exe -ArgumentList @($Argumentos.Split(' ')) -PassThru
+  Start-Sleep -Seconds $WaitSeconds
 
-if ($win -eq $null) {
-  $lines.Add("FALLO no se encontro la ventana principal")
-  $problems++
-} else {
-  $name = $win.Current.Name
-  $lines.Add("Ventana principal: '$name'")
-  if ([string]::IsNullOrWhiteSpace($name)) { $lines.Add("FALLO la ventana no tiene nombre"); $problems++ }
-
-  $all = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
-  $lines.Add("Elementos encontrados: $($all.Count)")
+  $lineas = New-Object System.Collections.Generic.List[string]
+  $problemas = 0
   $nombres = @{}
-  $sinNombre = 0
-  foreach ($el in $all) {
-    $ct = $el.Current.ControlType.ProgrammaticName -replace 'ControlType\.', ''
-    $n = $el.Current.Name
-    $lines.Add("  $ct : '$n'")
-    if (-not [string]::IsNullOrWhiteSpace($n)) { $nombres[$n] = $true }
-    if ($ct -eq 'Pane' -and [string]::IsNullOrWhiteSpace($n)) { $sinNombre++ }
+  $root = [System.Windows.Automation.AutomationElement]::RootElement
+  $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $proc.Id)
+  $ventanas = $null
+  for ($i = 0; $i -lt 20; $i++) {
+    Start-Sleep -Milliseconds 500
+    $ventanas = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)
+    if ($ventanas -and $ventanas.Count -gt 0) { break }
   }
-  foreach ($esperado in @('Carpetas', 'Mensajes')) {
-    if (-not $nombres.ContainsKey($esperado)) {
-      $lines.Add("FALTA el control con nombre '$esperado'")
-      $problems++
-    } else {
-      $lines.Add("OK el control '$esperado' existe y tiene nombre")
+
+  if (-not $ventanas -or $ventanas.Count -eq 0) {
+    $lineas.Add("FALLO [$Etiqueta] no se encontro ninguna ventana")
+    $problemas++
+  } else {
+    $lineas.Add("== $Etiqueta : $($ventanas.Count) ventana(s) de la app")
+    foreach ($win in $ventanas) {
+      $nombre = $win.Current.Name
+      $lineas.Add("Ventana principal: '$nombre'")
+      if ([string]::IsNullOrWhiteSpace($nombre)) { $lineas.Add("FALLO ventana sin nombre en $Etiqueta"); $problemas++ }
+      $all = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+      $lineas.Add("Elementos encontrados: $($all.Count)")
+      foreach ($el in $all) {
+        $ct = $el.Current.ControlType.ProgrammaticName -replace 'ControlType\.', ''
+        $n = $el.Current.Name
+        $lineas.Add("  $ct : '$n'")
+        if (-not [string]::IsNullOrWhiteSpace($n)) { $nombres[$n] = $true }
+      }
+    }
+    foreach ($esperado in $NombresEsperados) {
+      if (-not $nombres.ContainsKey($esperado)) {
+        $lineas.Add("FALTA el control con nombre '$esperado' en $Etiqueta")
+        $problemas++
+      } else {
+        $lineas.Add("OK el control '$esperado' existe y tiene nombre")
+      }
+    }
+    foreach ($texto in $TextosEsperados) {
+      $encontrado = $false
+      foreach ($n in $nombres.Keys) { if ($n -like "*$texto*") { $encontrado = $true; break } }
+      if (-not $encontrado) {
+        $lineas.Add("FALTA un texto que contenga '$texto' en $Etiqueta")
+        $problemas++
+      } else {
+        $lineas.Add("OK hay un texto que menciona '$texto'")
+      }
     }
   }
-  $lines.Add("Paneles sin nombre: $sinNombre")
+
+  Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+  return @{ lineas = $lineas; problemas = $problemas }
 }
 
-Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-$lines | Out-File -FilePath $Out -Encoding utf8
-$lines | Write-Output
-if ($problems -gt 0) { Write-Output "PROBLEMAS DE ACCESIBILIDAD: $problems"; exit 1 }
+$lineas = New-Object System.Collections.Generic.List[string]
+$problemas = 0
+
+$principal = RevisarProceso -Argumentos "--demo-ui" -Etiqueta "ventana principal" `
+  -NombresEsperados @('Carpetas', 'Mensajes', 'Lectura del mensaje:') -TextosEsperados @()
+foreach ($l in $principal.lineas) { $lineas.Add($l) }
+$problemas += $principal.problemas
+
+$dialogo = RevisarProceso -Argumentos "--demo-ui --update-dialog-test" -Etiqueta "dialogo de actualizacion" `
+  -NombresEsperados @('Instalar ahora', 'Más tarde') -TextosEsperados @('Versión nueva', 'Instalar ahora')
+foreach ($l in $dialogo.lineas) { $lineas.Add($l) }
+$problemas += $dialogo.problemas
+
+$lineas | Out-File -FilePath $Out -Encoding utf8
+$lineas | Write-Output
+if ($problemas -gt 0) { Write-Output "PROBLEMAS DE ACCESIBILIDAD: $problemas"; exit 1 }
 Write-Output "Sin problemas de accesibilidad."
 exit 0

@@ -35,6 +35,7 @@ BEGIN
     POPUP "A&yuda"
     BEGIN
         MENUITEM "&Teclas y ayuda\tF1",          IDM_HELP_KEYS
+        MENUITEM "Buscar &actualizaciones",      IDM_HELP_UPDATE
         MENUITEM "&Acerca de",                   IDM_HELP_ABOUT
     END
 END
@@ -136,7 +137,7 @@ BEGIN
     LTEXT           "Gestor de correo accesible para Windows.", -1, 10, 26, 250, 10
     LTEXT           "Funciona con lector de pantalla y solo con el teclado.", -1, 10, 40, 250, 10
     LTEXT           "Hecho para Ana Lucía Núñez.", -1, 10, 54, 250, 10
-    LTEXT           "Versión 1.0.0", -1, 10, 74, 200, 10
+    LTEXT           "Versión 1.1.0", -1, 10, 74, 200, 10
     DEFPUSHBUTTON   "Aceptar", IDOK, 200, 104, 70, 18
 END
 
@@ -158,9 +159,20 @@ BEGIN
     DEFPUSHBUTTON   "Aceptar", IDOK, 250, 186, 70, 18
 END
 
+IDD_UPDATE DIALOGEX 0, 0, 300, 132
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Actualización de OL Producciones"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    LTEXT           "Hay una versión nueva del gestor de correo.", IDC_UPD_TITLE, 10, 10, 280, 10
+    LTEXT           "", IDC_UPD_TEXT, 10, 26, 280, 60
+    DEFPUSHBUTTON   "&Instalar ahora", IDC_UPD_INSTALL, 128, 100, 84, 18
+    PUSHBUTTON      "&Más tarde", IDC_UPD_LATER, 218, 100, 72, 18
+END
+
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,0,0,0
- PRODUCTVERSION 1,0,0,0
+ FILEVERSION 1,1,0,0
+ PRODUCTVERSION 1,1,0,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS 0x40004L
@@ -173,11 +185,11 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "OL Producciones"
             VALUE "FileDescription", "OL Producciones (correo)"
-            VALUE "FileVersion", "1.0.0.0"
+            VALUE "FileVersion", "1.1.0.0"
             VALUE "InternalName", "OLProduccionesCorreo"
             VALUE "OriginalFilename", "OLProduccionesCorreo.exe"
             VALUE "ProductName", "OL Producciones"
-            VALUE "ProductVersion", "1.0.0.0"
+            VALUE "ProductVersion", "1.1.0.0"
         END
     END
     BLOCK "VarFileInfo"

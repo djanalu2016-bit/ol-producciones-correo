@@ -500,6 +500,9 @@ static void handleMenu(int id) {
     case IDM_HELP_KEYS:
       showKeysDialog(g_app.main);
       break;
+    case IDM_HELP_UPDATE:
+      iniciarComprobacionActualizacion(true);
+      break;
     case IDM_HELP_ABOUT:
       showAboutDialog(g_app.main);
       break;
@@ -513,6 +516,7 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
     case WM_CREATE: {
       g_app.main = hwnd;
       g_app.hinst = (HINSTANCE)GetWindowLongPtrW(hwnd, GWLP_HINSTANCE);
+      SetTimer(hwnd, 1, 4000, nullptr);
       CreateWindowExW(WS_EX_CLIENTEDGE, WC_TREEVIEWW, L"Carpetas",
                       WS_CHILD | WS_VISIBLE | WS_TABSTOP | TVS_HASBUTTONS | TVS_HASLINES |
                           TVS_LINESATROOT | TVS_SHOWSELALWAYS,
@@ -605,6 +609,16 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
     case WM_APP_JOB_DONE:
       applyJobResult((JobResult*)lParam);
       return 0;
+    case WM_APP_UPDATE_DONE:
+      aplicarResultadoActualizacion((UpdateUiResult*)lParam);
+      return 0;
+    case WM_TIMER:
+      if (wParam == 1) {
+        KillTimer(hwnd, 1);
+        comprobarActualizacionAlArrancar();
+        return 0;
+      }
+      break;
     case WM_NOTIFY: {
       NMHDR* hdr = (NMHDR*)lParam;
       if (hdr->idFrom == IDC_TREE_FOLDERS && hdr->code == TVN_SELCHANGEDW) {
@@ -743,11 +757,17 @@ bool createMainWindow(HINSTANCE hinst, int nCmdShow) {
     // en modo de prueba se fuerza el acomodo sin mostrar la ventana
     layoutChildren(hwnd);
   }
+  if (g_dialogoPruebaActualizacion) {
+    mostrarDialogoActualizacion(L"1.1.0", L"Corrección de errores y mejoras de accesibilidad.",
+                                true, true);
+  }
   HACCEL accel = LoadAcceleratorsW(hinst, MAKEINTRESOURCEW(IDR_ACCEL));
   MSG msg;
   while (GetMessageW(&msg, nullptr, 0, 0)) {
     HWND compose = composeWindow();
     if (compose && IsDialogMessageW(compose, &msg)) continue;
+    HWND upd = ventanaActualizacion();
+    if (upd && IsDialogMessageW(upd, &msg)) continue;
     if (!TranslateAcceleratorW(hwnd, accel, &msg)) {
       TranslateMessage(&msg);
       DispatchMessageW(&msg);

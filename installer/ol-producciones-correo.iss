@@ -2,7 +2,7 @@
 ; Se compila con Inno Setup 6: ISCC.exe installer\ol-producciones-correo.iss
 
 #define AppVisibleName "OL Producciones"
-#define AppVersion "1.0.0"
+#define AppVersion "1.1.0"
 #define ExeName "OLProduccionesCorreo.exe"
 #define BuildDir "..\build\Release"
 
@@ -25,6 +25,10 @@ PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 UninstallDisplayIcon={app}\{#ExeName}
 UninstallDisplayName={#AppVisibleName} - correo
+; Al actualizar encima de otra version no se toca la configuracion del usuario
+; (vive en %APPDATA%, fuera de la carpeta del programa).
+CloseApplications=yes
+RestartApplications=no
 ArchitecturesInstallIn64BitMode=x64compatible
 ArchitecturesAllowed=x64compatible
 
@@ -44,4 +48,7 @@ Name: "{group}\Desinstalar OL Producciones (correo)"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\OL Producciones (correo)"; Filename: "{app}\{#ExeName}"; Tasks: desktopicon
 
 [Run]
+; Instalacion normal: el asistente ofrece abrir el programa al terminar.
 Filename: "{app}\{#ExeName}"; Description: "Abrir {#AppVisibleName}"; Flags: nowait postinstall skipifsilent
+; Actualizacion automatica: se instala en silencio y el programa se vuelve a abrir solo.
+Filename: "{app}\{#ExeName}"; Flags: nowait; Check: WizardSilent

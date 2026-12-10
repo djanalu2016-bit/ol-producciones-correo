@@ -21,6 +21,7 @@ namespace correo {
 namespace ui {
 
 #define WM_APP_JOB_DONE (WM_APP + 11)
+#define WM_APP_UPDATE_DONE (WM_APP + 13)
 
 enum JobKind {
   JOB_NONE = 0,
@@ -100,11 +101,27 @@ void openSelectedMessage();
 void openCompose(const Account& acct, const MessageSummary* original, bool forward);
 void openComposeWith(const Account& acct, const OutgoingMessage& msg);
 HWND composeWindow();
-bool showAccountsDialog(HWND parent, AppConfig& cfg);
-bool showSearchDialog(HWND parent, SearchQuery& query, std::string& folder);
+bool showAccountsDialog(HWND parent, AppConfig& cfg);bool showSearchDialog(HWND parent, SearchQuery& query, std::string& folder);
 void showAttachmentsDialog(HWND parent);
 void showAboutDialog(HWND parent);
 void showKeysDialog(HWND parent);
+
+// Actualizaciones automaticas.
+struct UpdateUiResult {
+  int estado = 0;  // 0 sin novedad, 1 nueva descargada, 2 nueva sin descargar, 3 error
+  std::string version;
+  std::string notas;
+  std::string ruta;
+  std::wstring error;
+};
+
+extern bool g_dialogoPruebaActualizacion;
+HWND ventanaActualizacion();
+void iniciarComprobacionActualizacion(bool manual);
+void aplicarResultadoActualizacion(UpdateUiResult* resultado);
+void comprobarActualizacionAlArrancar();
+HWND mostrarDialogoActualizacion(const std::wstring& version, const std::wstring& notas,
+                                 bool descargada, bool soloPrueba);
 
 }  // namespace ui
 }  // namespace correo

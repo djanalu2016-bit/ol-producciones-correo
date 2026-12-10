@@ -45,6 +45,8 @@ int APIENTRY wWinMain(HINSTANCE hinst, HINSTANCE, LPWSTR cmdLine, int nCmdShow) 
   if (args.find(L"--selftest-net") != std::wstring::npos) return runSelfTestNet();
   if (args.find(L"--selftest-ui") != std::wstring::npos) return runSelfTestUi();
   if (args.find(L"--demo-ui") != std::wstring::npos) g_demoMode = true;
+  if (args.find(L"--update-dialog-test") != std::wstring::npos)
+    g_dialogoPruebaActualizacion = true;
 
   INITCOMMONCONTROLSEX icc;
   icc.dwSize = sizeof icc;

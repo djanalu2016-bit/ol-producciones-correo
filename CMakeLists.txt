@@ -21,6 +21,10 @@ set(CORE_SOURCES
   src/core/smtp.cpp
   src/core/account.cpp
   src/core/service.cpp
+  src/core/sha256.cpp
+  src/core/manifest.cpp
+  src/core/rsa_verify.cpp
+  src/core/update_pubkey.cpp
 )
 if(WIN32)
   list(APPEND CORE_SOURCES src/core/stream_tls_schannel.cpp)
@@ -52,9 +56,24 @@ add_executable(correo_tests
   tests/test_core.cpp
   tests/test_protocol.cpp
   tests/test_live.cpp
+  tests/test_update.cpp
+  tests/test_update_firma.cpp
 )
 target_include_directories(correo_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 target_link_libraries(correo_tests PRIVATE correo_core)
+
+if(WIN32)
+  # Pruebas que usan las funciones de cifrado y el cliente HTTPS de Windows.
+  target_sources(correo_tests PRIVATE
+    tests/test_update_win.cpp
+    src/win/updater.cpp
+  )
+  target_include_directories(correo_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/win)
+  target_link_libraries(correo_tests PRIVATE winhttp crypt32)
+  if(NOT MSVC)
+    target_link_options(correo_tests PRIVATE -static)
+  endif()
+endif()
 
 if(WIN32)
   add_executable(correo_ol WIN32
@@ -63,14 +82,20 @@ if(WIN32)
     src/win/ui_compose.cpp
     src/win/ui_dialogs.cpp
     src/win/worker.cpp
+    src/win/ui_update.cpp
+    src/win/updater.cpp
     src/win/app.rc
   )
   set_target_properties(correo_ol PROPERTIES OUTPUT_NAME "OLProduccionesCorreo")
   # El manifiesto va dentro de app.rc; que el enlazador no agregue otro.
   if(MSVC)
     target_link_options(correo_ol PRIVATE "/MANIFEST:NO")
+  else()
+    # Con MinGW el punto de entrada Unicode necesita -municode.
+    target_link_options(correo_ol PRIVATE -municode -static)
   endif()
-  target_link_libraries(correo_ol PRIVATE correo_core comctl32 shlwapi shell32 ole32 uxtheme gdi32)
+  target_link_libraries(correo_ol PRIVATE correo_core comctl32 shlwapi shell32 ole32 uxtheme gdi32
+                                            winhttp crypt32)
 endif()
 
 enable_testing()

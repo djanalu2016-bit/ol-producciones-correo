@@ -129,6 +129,10 @@ static void writeKV(std::ostream& os, const char* k, const std::string& v) {
   os << k << "=" << clean << "\n";
 }
 
+bool loadConfig(AppConfig& cfg, std::string& err) {
+  return loadConfigFrom(configFilePath(), cfg, err);
+}
+
 bool saveConfig(const AppConfig& cfg, std::string& err) {
   std::string dir = configDirectory();
 #ifdef _WIN32
@@ -137,10 +141,19 @@ bool saveConfig(const AppConfig& cfg, std::string& err) {
   std::string cmd = "mkdir -p '" + dir + "'";
   if (system(cmd.c_str()) != 0) { /* se intenta escribir igual */ }
 #endif
-  std::ofstream os(configFilePath().c_str(), std::ios::binary | std::ios::trunc);
-  if (!os) { err = "No se pudo guardar la configuracion en " + configFilePath(); return false; }
+  return saveConfigTo(configFilePath(), cfg, err);
+}
+
+bool saveConfigTo(const std::string& path, const AppConfig& cfg, std::string& err) {
+  std::ofstream os(path.c_str(), std::ios::binary | std::ios::trunc);
+  if (!os) {
+    err = "No se pudo guardar la configuracion en " + path;
+    return false;
+  }
   os << "[general]\n";
   writeKV(os, "downloadDir", cfg.downloadDir);
+  writeKV(os, "autoUpdate", std::to_string(cfg.autoUpdate));
+  writeKV(os, "lastUpdateCheck", std::to_string(cfg.lastUpdateCheck));
   os << "\n";
   for (const auto& a : cfg.accounts) {
     os << "[cuenta]\n";
@@ -165,9 +178,9 @@ bool saveConfig(const AppConfig& cfg, std::string& err) {
   return true;
 }
 
-bool loadConfig(AppConfig& cfg, std::string& err) {
+bool loadConfigFrom(const std::string& path, AppConfig& cfg, std::string& err) {
   cfg = AppConfig();
-  std::ifstream is(configFilePath().c_str(), std::ios::binary);
+  std::ifstream is(path.c_str(), std::ios::binary);
   if (!is) return true;
   std::string line;
   Account cur;
@@ -204,6 +217,8 @@ bool loadConfig(AppConfig& cfg, std::string& err) {
       else if (k == "trashFolder") cur.trashFolder = v;
     } else {
       if (k == "downloadDir") cfg.downloadDir = v;
+      else if (k == "autoUpdate") cfg.autoUpdate = atoi(v.c_str());
+      else if (k == "lastUpdateCheck") cfg.lastUpdateCheck = atoll(v.c_str());
     }
   }
   flush();

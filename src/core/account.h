@@ -29,12 +29,20 @@ struct Account {
 struct AppConfig {
   std::vector<Account> accounts;
   std::string downloadDir;
+  // 0: no buscar actualizaciones; 1: buscar y preguntar antes de instalar;
+  // 2: buscar, descargar e instalar sin preguntar.
+  int autoUpdate = 1;
+  // Momento de la ultima comprobacion (segundos desde 1970).
+  long long lastUpdateCheck = 0;
 };
 
 std::string configDirectory();
 std::string configFilePath();
 bool loadConfig(AppConfig& cfg, std::string& err);
 bool saveConfig(const AppConfig& cfg, std::string& err);
+// Las mismas funciones sobre una ruta concreta (se usan en las pruebas).
+bool loadConfigFrom(const std::string& path, AppConfig& cfg, std::string& err);
+bool saveConfigTo(const std::string& path, const AppConfig& cfg, std::string& err);
 std::string protectSecret(const std::string& plain);
 std::string unprotectSecret(const std::string& stored);
 bool secretIsProtected();
