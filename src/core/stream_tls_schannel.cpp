@@ -291,9 +291,13 @@ std::unique_ptr<Stream> makeTlsStream(Socket&& sock, const std::string& host, in
                                    const_cast<wchar_t*>(hostW.c_str()), flags, 0, 0, &inDesc, 0,
                                    haveCtx ? nullptr : &ctx, &outDesc, &outFlags, &expiry);
     if (ss != SEC_E_OK && ss != SEC_I_CONTINUE_NEEDED && ss != SEC_E_INCOMPLETE_MESSAGE) {
-      char det[160];
-      snprintf(det, sizeof det, "paso %d del saludo TLS, %u bytes recibidos: %s", step,
-               (unsigned)inData.size(), sspiErrorText(ss).c_str());
+      char hex[96];
+      int hn = 0;
+      for (size_t i = 0; i < inData.size() && i < 10 && hn < 80; i++)
+        hn += snprintf(hex + hn, sizeof hex - hn, "%02X ", (unsigned char)inData[i]);
+      char det[240];
+      snprintf(det, sizeof det, "paso %d del saludo TLS, %u bytes recibidos [%s]: %s", step,
+               (unsigned)inData.size(), hex, sspiErrorText(ss).c_str());
       err = det;
       break;
     }
