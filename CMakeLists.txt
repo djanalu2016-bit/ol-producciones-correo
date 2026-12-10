@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.16)
 project(correo_ol LANGUAGES CXX)
 
+# Sin dependencias externas: el ejecutable lleva la biblioteca de C++ dentro.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 

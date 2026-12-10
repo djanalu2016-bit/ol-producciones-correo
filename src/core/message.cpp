@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "message.h"
 
 #include <algorithm>

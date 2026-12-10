@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "smtp.h"
 
 #include <algorithm>
