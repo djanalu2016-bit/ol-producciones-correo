@@ -76,9 +76,14 @@ bool validateServerCert(PCCERT_CONTEXT cert, const std::wstring& hostW, std::str
 
 class SchannelStream : public Stream {
  public:
-  SchannelStream(Socket&& sock, CredHandle cred, CtxtHandle ctx, SecPkgContext_StreamSizes sizes)
+  SchannelStream(Socket&& sock, CredHandle cred, CtxtHandle ctx, SecPkgContext_StreamSizes sizes,
+                 const std::string& leftover)
       : sock_(std::move(sock)), cred_(cred), ctx_(ctx), sizes_(sizes) {
     inBuf_.resize(sizes_.cbHeader + sizes_.cbMaximumMessage + sizes_.cbTrailer);
+    if (!leftover.empty() && leftover.size() <= inBuf_.size()) {
+      memcpy(inBuf_.data(), leftover.data(), leftover.size());
+      dataLen_ = leftover.size();
+    }
   }
 
   ~SchannelStream() override { close(); }
@@ -242,9 +247,10 @@ std::unique_ptr<Stream> makeTlsStream(Socket&& sock, const std::string& host, in
   SecBufferDesc outDesc = {SECBUFFER_VERSION, 1, &outBuf};
   DWORD outFlags = 0;
   ss = InitializeSecurityContext(&cred, nullptr, const_cast<wchar_t*>(hostW.c_str()), flags, 0, 0,
-                                 nullptr, 0, nullptr, &outDesc, &outFlags, &expiry);
+                                 nullptr, 0, &ctx, &outDesc, &outFlags, &expiry);
   // Nota: el bloque siguiente completa el handshake.
   std::vector<char> inData;
+  std::string leftover;
   while (true) {
     if (ss == SEC_I_CONTINUE_NEEDED || ss == SEC_E_OK) {
       if (outDesc.cBuffers > 0 && outBuf.cbBuffer > 0) {
@@ -286,6 +292,10 @@ std::unique_ptr<Stream> makeTlsStream(Socket&& sock, const std::string& host, in
     if (!haveCtx && (ss == SEC_E_OK || ss == SEC_I_CONTINUE_NEEDED || ss == SEC_I_INCOMPLETE_CREDENTIALS)) {
       haveCtx = true;
     }
+    if (ss == SEC_E_OK && inBuffers[1].BufferType == SECBUFFER_EXTRA && inBuffers[1].cbBuffer > 0) {
+      size_t extra = inBuffers[1].cbBuffer;
+      leftover.assign(inData.end() - (long)extra, inData.end());
+    }
     // guarda el resto que haya sobrado del mensaje
     if (inBuffers[1].BufferType == SECBUFFER_EXTRA && inBuffers[1].cbBuffer > 0) {
       size_t extra = inBuffers[1].cbBuffer;
@@ -326,7 +336,7 @@ std::unique_ptr<Stream> makeTlsStream(Socket&& sock, const std::string& host, in
     FreeCredentialsHandle(&cred);
     return nullptr;
   }
-  return std::unique_ptr<Stream>(new SchannelStream(std::move(sock), cred, ctx, sizes));
+  return std::unique_ptr<Stream>(new SchannelStream(std::move(sock), cred, ctx, sizes, leftover));
 }
 
 }  // namespace correo
