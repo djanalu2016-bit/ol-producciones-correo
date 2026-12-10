@@ -8,7 +8,7 @@ instaladas a la vez sin pisarse.
 ## Que hace
 
 - Lee y contesta correo de varias cuentas a la vez, cada una con su carpeta.
-- Carpetas del servidor (entrada, enviados, borradores, papelera) con cuantos mensajes
+- Carpetas del servidor (entrada, enviados, borradores, papelera) con cuántos mensajes
   sin leer tiene cada una.
 - Abre el mensaje completo, con los adjuntos a la vista y la opción de guardarlos.
 - Escribe mensajes nuevos, responde y reenvia, con adjuntos.
@@ -32,7 +32,7 @@ Se agregan en **Archivo > Cuentas de correo**. Para las cuentas de las emisoras
 (contacto@ y programas@) el servidor es `mail.olproducciones.com`, entrada en el puerto
 993 con SSL y salida en el 465 con SSL.
 
-En **Gmail** no sirve la contraseña normal: hay que crear una contraseña de aplicacion en
+En **Gmail** no sirve la contraseña normal: hay que crear una contraseña de aplicación en
 <https://myaccount.google.com/apppasswords> y poner esa en el campo de la contraseña. El
 programa avisa cuando Gmail rechaza el acceso por ese motivo.
 
@@ -42,7 +42,7 @@ cuenta de usuario de la computadora, en `%APPDATA%\OL Producciones Correo\cuenta
 ## Como esta hecho
 
 - C++17, sin dependencias externas en Windows: interfaz Win32 nativa (arbol, lista,
-  caja de texto y menus estándar, que es lo que el lector de pantalla lee bien) y
+  caja de texto y menús estándar, que es lo que el lector de pantalla lee bien) y
   cifrado TLS con Schannel, el del propio Windows.
 - Cliente IMAP y SMTP propios: `src/core/imap.cpp`, `src/core/smtp.cpp`.
 - Lectura y armado de mensajes MIME (adjuntos, acentos, HTML a texto): `src/core/message.cpp`.
