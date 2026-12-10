@@ -1,5 +1,0 @@
-/home/sandbox/ol-correo/build/CMakeFiles/correo_core.dir
-/home/sandbox/ol-correo/build/CMakeFiles/correo_tests.dir
-/home/sandbox/ol-correo/build/CMakeFiles/test.dir
-/home/sandbox/ol-correo/build/CMakeFiles/edit_cache.dir
-/home/sandbox/ol-correo/build/CMakeFiles/rebuild_cache.dir
