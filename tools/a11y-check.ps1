@@ -95,10 +95,30 @@ function RevisarCuentas {
     if ($ventanas -and $ventanas.Count -gt 0) { break }
   }
 
+  # El cuadro de cuentas puede colgar de la ventana principal o de la raiz,
+  # asi que se busca en todo el arbol del proceso.
   $dlg = $null
-  if ($ventanas) { foreach ($w in $ventanas) { if ($w.Current.Name -like 'Cuentas de correo*') { $dlg = $w } } }
+  if ($ventanas) {
+    foreach ($w in $ventanas) {
+      if ($w.Current.Name -like 'Cuentas de correo*') { $dlg = $w; break }
+      $dentro = $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+      foreach ($el in $dentro) {
+        if ($el.Current.Name -like 'Cuentas de correo*' -and $el.Current.ControlType.ProgrammaticName -like '*Window') { $dlg = $el; break }
+      }
+      if ($dlg) { break }
+    }
+  }
   if (-not $dlg) {
     $lineas.Add("FALLO [dialogo de cuentas] no se encontro la ventana de cuentas")
+    foreach ($w in $ventanas) {
+      $lineas.Add("  ventana del proceso: '$($w.Current.Name)'")
+      $dentro = $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+      $vistos = @{}
+      foreach ($el in $dentro) {
+        $n = $el.Current.Name
+        if ($n -and -not $vistos.ContainsKey($n)) { $vistos[$n] = $true; $lineas.Add("    elemento: '$n'") }
+      }
+    }
     Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
     return @{ lineas = $lineas; problemas = 1 }
   }
