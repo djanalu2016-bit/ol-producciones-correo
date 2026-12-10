@@ -146,6 +146,7 @@ static int selectedMessageIndex() {
 }
 
 void refreshFolders(int accountIndex) {
+  if (g_demoMode) return;
   if (accountIndex < 0 || accountIndex >= (int)g_app.cfg.accounts.size()) return;
   g_app.accountIndex = accountIndex;
   Job job;
@@ -156,6 +157,7 @@ void refreshFolders(int accountIndex) {
 }
 
 void refreshMessages() {
+  if (g_demoMode) return;
   if (g_app.folder.empty()) return;
   Job job;
   job.kind = JOB_MESSAGES;
