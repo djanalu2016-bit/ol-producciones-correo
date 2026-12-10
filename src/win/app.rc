@@ -137,7 +137,7 @@ BEGIN
     LTEXT           "Gestor de correo accesible para Windows.", -1, 10, 26, 250, 10
     LTEXT           "Funciona con lector de pantalla y solo con el teclado.", -1, 10, 40, 250, 10
     LTEXT           "Hecho para Ana Lucía Núñez.", -1, 10, 54, 250, 10
-    LTEXT           "Versión 1.1.0", -1, 10, 74, 200, 10
+    LTEXT           "Versión 1.1.1", -1, 10, 74, 200, 10
     DEFPUSHBUTTON   "Aceptar", IDOK, 200, 104, 70, 18
 END
 
@@ -185,11 +185,11 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "OL Producciones"
             VALUE "FileDescription", "OL Producciones (correo)"
-            VALUE "FileVersion", "1.1.0.0"
+            VALUE "FileVersion", "1.1.1.0"
             VALUE "InternalName", "OLProduccionesCorreo"
             VALUE "OriginalFilename", "OLProduccionesCorreo.exe"
             VALUE "ProductName", "OL Producciones"
-            VALUE "ProductVersion", "1.1.0.0"
+            VALUE "ProductVersion", "1.1.1.0"
         END
     END
     BLOCK "VarFileInfo"
