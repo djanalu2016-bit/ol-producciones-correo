@@ -2,6 +2,15 @@
 // certificados del almacen de Windows.
 #ifdef _WIN32
 
+#ifndef SECURITY_WIN32
+#define SECURITY_WIN32
+#endif
+#ifndef UNICODE
+#define UNICODE
+#endif
+#ifndef _UNICODE
+#define _UNICODE
+#endif
 #include <windows.h>
 #include <security.h>
 #include <schannel.h>
@@ -12,6 +21,7 @@
 #include <vector>
 
 #include "stream.h"
+#include "util.h"
 
 #pragma comment(lib, "secur32.lib")
 #pragma comment(lib, "crypt32.lib")
@@ -215,7 +225,7 @@ std::unique_ptr<Stream> makeTlsStream(Socket&& sock, const std::string& host, in
   sc.dwFlags = SCH_CRED_MANUAL_CRED_VALIDATION | SCH_CRED_NO_DEFAULT_CREDS | SCH_CRED_NO_SERVERNAME_CHECK;
   CredHandle cred;
   TimeStamp expiry;
-  SECURITY_STATUS ss = AcquireCredentialsHandle(nullptr, const_cast<SEC_CHAR*>(UNISP_NAME),
+  SECURITY_STATUS ss = AcquireCredentialsHandle(nullptr, const_cast<SEC_WCHAR*>(UNISP_NAME),
                                                 SECPKG_CRED_OUTBOUND, nullptr, &sc, nullptr, nullptr,
                                                 &cred, &expiry);
   if (ss != SEC_E_OK) {

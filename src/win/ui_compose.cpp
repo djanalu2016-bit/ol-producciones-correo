@@ -1,3 +1,4 @@
+#include "winpre.h"
 #include <windows.h>
 #include <commctrl.h>
 #include <commdlg.h>
