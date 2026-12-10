@@ -84,6 +84,26 @@ Account readAccount(HWND dlg, const Account* previous) {
   return a;
 }
 
+// Escribe el estado del dialogo y avisa al lector de pantalla que cambio.
+// Un texto estatico no avisa solo: sin este evento NVDA no lee el resultado.
+void setStatus(HWND dlg, const std::wstring& text) {
+  HWND h = GetDlgItem(dlg, IDC_ACC_STATUS);
+  if (!h) return;
+  SetWindowTextW(h, text.c_str());
+  NotifyWinEvent(EVENT_OBJECT_NAMECHANGE, h, OBJID_CLIENT, CHILDID_SELF);
+}
+
+// El usuario del correo es casi siempre la direccion completa. Se copia sola
+// mientras lo escrito sea el comienzo de la direccion, y nunca pisa un usuario
+// propio que ya no coincida con ese comienzo.
+void syncUser(HWND dlg) {
+  std::wstring email = getText(dlg, IDC_ACC_EMAIL);
+  std::wstring user = getText(dlg, IDC_ACC_USER);
+  if (email.empty()) return;
+  if (user.empty() || (email.size() >= user.size() && email.compare(0, user.size(), user) == 0))
+    setText(dlg, IDC_ACC_USER, email);
+}
+
 void applyDefaultsFor(HWND dlg, const std::wstring& email) {
   Account a = Account::newForEmail(narrow(email));
   setText(dlg, IDC_ACC_IMAP_HOST, widen(a.imapHost));
@@ -93,7 +113,7 @@ void applyDefaultsFor(HWND dlg, const std::wstring& email) {
   CheckDlgButton(dlg, IDC_ACC_IMAP_TLS, BST_CHECKED);
   CheckDlgButton(dlg, IDC_ACC_SMTP_TLS, BST_CHECKED);
   CheckDlgButton(dlg, IDC_ACC_SMTP_STARTTLS, BST_UNCHECKED);
-  setText(dlg, IDC_ACC_USER, email);
+  syncUser(dlg);
 }
 
 INT_PTR CALLBACK accountsProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -125,7 +145,7 @@ INT_PTR CALLBACK accountsProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam) 
         setText(dlg, IDC_ACC_EMAIL, L"");
         setText(dlg, IDC_ACC_PASS, L"");
         applyDefaultsFor(dlg, L"");
-        SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Cuenta nueva: escriba el correo y la contraseña.");
+        setStatus(dlg, L"Cuenta nueva: escriba el correo y la contraseña.");
         SetFocus(GetDlgItem(dlg, IDC_ACC_EMAIL));
         return TRUE;
       }
@@ -135,9 +155,15 @@ INT_PTR CALLBACK accountsProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam) 
         std::wstring hostActual = getText(dlg, IDC_ACC_IMAP_HOST);
         if (!email.empty() && email.find(L'@') != std::wstring::npos && hostActual.empty()) {
           applyDefaultsFor(dlg, email);
-          SetDlgItemTextW(dlg, IDC_ACC_STATUS,
-                          L"Servidores completados solos. Ahora escriba la contraseña.");
+          setStatus(dlg, L"Servidores completados solos. Ahora escriba la contraseña.");
         }
+        syncUser(dlg);
+        return TRUE;
+      }
+      if (id == IDC_ACC_PASS && code == EN_SETFOCUS) {
+        std::wstring actual = getText(dlg, IDC_ACC_STATUS);
+        if (actual.empty())
+          setStatus(dlg, L"En Gmail va una contraseña de aplicación, no la normal.");
         return TRUE;
       }
       if (id == IDC_ACC_SAVE) {
@@ -145,12 +171,12 @@ INT_PTR CALLBACK accountsProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam) 
                                          ? &st->cfg->accounts[(size_t)st->index]
                                          : nullptr);
         if (a.email.empty()) {
-          SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Falta la dirección de correo.");
+          setStatus(dlg, L"Falta la dirección de correo.");
           SetFocus(GetDlgItem(dlg, IDC_ACC_EMAIL));
           return TRUE;
         }
         if (a.imapHost.empty()) {
-          SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Falta el servidor de entrada.");
+          setStatus(dlg, L"Falta el servidor de entrada.");
           return TRUE;
         }
         if (st->index >= 0 && st->index < (int)st->cfg->accounts.size())
@@ -161,9 +187,9 @@ INT_PTR CALLBACK accountsProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam) 
         }
         std::string err;
         if (!saveConfig(*st->cfg, err))
-          SetDlgItemTextW(dlg, IDC_ACC_STATUS, widen(err).c_str());
+          setStatus(dlg, widen(err).c_str());
         else
-          SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Cuenta guardada.");
+          setStatus(dlg, L"Cuenta guardada.");
         fillCombo(dlg, st);
         return TRUE;
       }
@@ -177,24 +203,24 @@ INT_PTR CALLBACK accountsProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam) 
             saveConfig(*st->cfg, err);
             fillCombo(dlg, st);
             loadAccount(dlg, st);
-            SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Cuenta eliminada del programa.");
+            setStatus(dlg, L"Cuenta eliminada del programa.");
           }
         }
         return TRUE;
       }
       if (id == IDC_ACC_TEST) {
         Account a = readAccount(dlg, nullptr);
-        SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Probando la conexión, espere...");
+        setStatus(dlg, L"Probando la conexión, espere...");
         SetCursor(LoadCursorW(nullptr, IDC_WAIT));
         MailService svc(a);
         std::string err;
         bool ok = svc.testConnection(err);
         SetCursor(LoadCursorW(nullptr, IDC_ARROW));
         if (ok)
-          SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Conexión correcta: el servidor acepto la cuenta.");
+          setStatus(dlg, L"Conexión correcta: el servidor acepto la cuenta.");
         else {
           std::wstring text = L"Falló la conexión: " + widen(err);
-          SetDlgItemTextW(dlg, IDC_ACC_STATUS, text.c_str());
+          setStatus(dlg, text.c_str());
         }
         return TRUE;
       }
