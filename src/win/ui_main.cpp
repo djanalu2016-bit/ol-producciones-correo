@@ -20,6 +20,8 @@ bool g_demoMode = false;
 static const wchar_t* kMainClass = L"OLProduccionesCorreoMain";
 static const int kNodeAccount = 0x10000;
 static const int kNodeFolder = 0x20000;
+static HWND s_bodyLabel = nullptr;
+static const int kIdBodyLabel = 2001;
 
 std::wstring widen(const std::string& s) { return utf8ToWide(s); }
 std::string narrow(const std::wstring& w) { return wideToUtf8(w); }
@@ -43,8 +45,11 @@ static void layoutChildren(HWND hwnd) {
   if (listH < 120) listH = 120;
   if (g_app.tree) MoveWindow(g_app.tree, 0, 0, treeW, height, TRUE);
   if (g_app.list) MoveWindow(g_app.list, treeW, 0, width - treeW, listH, TRUE);
+  int labelH = 18;
+  if (s_bodyLabel) MoveWindow(s_bodyLabel, treeW + 4, listH + 2, width - treeW - 8, labelH, TRUE);
   if (g_app.body)
-    MoveWindow(g_app.body, treeW, listH, width - treeW, height - listH > 0 ? height - listH : 0, TRUE);
+    MoveWindow(g_app.body, treeW, listH + labelH, width - treeW,
+               height - listH - labelH > 0 ? height - listH - labelH : 0, TRUE);
   if (g_app.status) MoveWindow(g_app.status, 0, height, width, statusH, TRUE);
 }
 
@@ -518,6 +523,8 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                       0, 0, 100, 100, hwnd, (HMENU)IDC_LIST_MESSAGES, g_app.hinst, nullptr);
       g_app.list = GetDlgItem(hwnd, IDC_LIST_MESSAGES);
       ListView_SetExtendedListViewStyle(g_app.list, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
+      s_bodyLabel = CreateWindowExW(0, L"STATIC", L"Lectura del mensaje:", WS_CHILD | WS_VISIBLE,
+                                   0, 0, 10, 10, hwnd, (HMENU)kIdBodyLabel, g_app.hinst, nullptr);
       CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
                       WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_MULTILINE | ES_READONLY | WS_VSCROLL |
                           ES_AUTOVSCROLL,
@@ -679,7 +686,7 @@ void fillDemoData() {
   }
   g_app.folder = "INBOX";
   g_app.messages.clear();
-  const char* subjects[3] = {"Bienvenida a OL Producciones", "Programacion de la semana",
+  const char* subjects[3] = {"Bienvenida a OL Producciones", "Programación de la semana",
                              "Prueba con adjunto"};
   const char* senders[3] = {"Ruben Lopez", "Corazon Apasionado", "Programas"};
   for (int i = 0; i < 3; i++) {
@@ -701,12 +708,12 @@ void fillDemoData() {
   full.info = g_app.messages[0];
   full.bodyText =
       "Hola Ana, esta es la ventana del gestor de correo.\n\n"
-      "Arriba a la izquierda estan las carpetas; a la derecha, la lista de mensajes, y abajo el "
+      "Arriba a la izquierda están las carpetas; a la derecha, la lista de mensajes, y abajo el "
       "texto del mensaje. Se maneja con Tab, las flechas y Enter, y el lector de pantalla lee todo.";
   g_app.current = full;
   showMessageBody();
   updateCounts();
-  announce(L"Demostracion de la ventana");
+  announce(L"Demostración de la ventana");
 }
 
 bool createMainWindow(HINSTANCE hinst, int nCmdShow) {
