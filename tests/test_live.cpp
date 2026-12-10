@@ -47,9 +47,15 @@ TEST(live_tls_handshake_sin_credenciales) {
   std::string err;
   ImapClient gmail("imap.gmail.com", 993, true, "x@example.com", "no-es-clave", 20000);
   bool ok = gmail.connect(err);
-  CHECK(ok);
-  if (!ok) printf("   error: %s\n", err.c_str());
+  printf("   imap.gmail.com: %s %s\n", ok ? "conecto" : "FALLO", err.c_str());
   gmail.logout();
+  std::string err2;
+  ImapClient propio("mail.olproducciones.com", 993, true, "x@example.com", "no-es-clave", 20000);
+  bool ok2 = propio.connect(err2);
+  printf("   mail.olproducciones.com: %s %s\n", ok2 ? "conecto" : "FALLO", err2.c_str());
+  propio.logout();
+  CHECK(ok);
+  CHECK(ok2);
 }
 
 TEST(live_imap_cuenta_real) {

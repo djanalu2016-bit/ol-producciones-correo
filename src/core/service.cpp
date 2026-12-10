@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "service.h"
 
 #include <cstdio>

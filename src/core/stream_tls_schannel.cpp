@@ -37,8 +37,8 @@ std::string sspiErrorText(SECURITY_STATUS ss) {
     case SEC_E_UNTRUSTED_ROOT: return "el certificado del servidor no es de confianza";
     case SEC_E_WRONG_PRINCIPAL: return "el certificado del servidor no coincide con el nombre";
     case SEC_E_CERT_EXPIRED: return "el certificado del servidor esta vencido";
-    case SEC_E_ILLEGAL_MESSAGE: return "el servidor no respondio como se esperaba (TLS)";
-    case SEC_E_ALGORITHM_MISMATCH: return "el servidor no acepta cifrado compatible";
+    case SEC_E_ILLEGAL_MESSAGE: return "el servidor no respondio como se esperaba (TLS " + std::string(buf) + ")";
+    case SEC_E_ALGORITHM_MISMATCH: return "el servidor no acepta cifrado compatible (" + std::string(buf) + ")";
     default: return std::string("error TLS ") + buf;
   }
 }

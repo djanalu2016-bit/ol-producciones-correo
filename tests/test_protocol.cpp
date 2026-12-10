@@ -1,6 +1,7 @@
 // Pruebas del protocolo contra un servidor IMAP/SMTP simulado en local:
 // comprueban el envio de comandos y el parseo de respuestas reales del protocolo.
 #include <atomic>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <thread>
