@@ -199,3 +199,46 @@ TEST(live_envio_y_lectura_del_propio_mensaje) {
   }
   imap.logout();
 }
+
+TEST(live_borrador_en_el_servidor) {
+  if (!liveConfigured() || env("CORREO_LIVE_SEND") != "1") {
+    printf("   (omitida: falta CORREO_LIVE_SEND=1)\n");
+    return;
+  }
+  std::string host = env("CORREO_IMAP_HOST");
+  int port = atoi(env("CORREO_IMAP_PORT").c_str());
+  if (!port) port = 993;
+  bool tls = env("CORREO_IMAP_TLS") != "0";
+  std::string user = env("CORREO_USER");
+  std::string pass = readPassword();
+  std::string err;
+  OutgoingMessage m;
+  m.fromName = "Prueba OL Producciones";
+  m.fromAddr = user;
+  m.to = user;
+  m.subject = "Borrador de prueba del gestor";
+  m.bodyText = "Borrador que el programa guarda en el servidor.";
+  std::string raw = buildMimeMessage(m);
+
+  ImapClient imap(host, port, tls, user, pass, 30000);
+  CHECK(imap.connect(err));
+  CHECK(imap.login(err));
+  std::vector<MailboxInfo> boxes;
+  CHECK(imap.list(boxes, err));
+  FolderSet folders = resolveFolders(boxes);
+  printf("   carpetas: enviados='%s' borradores='%s' papelera='%s'\n",
+         folders.sent.c_str(), folders.drafts.c_str(), folders.trash.c_str());
+  CHECK(!folders.drafts.empty());
+  if (folders.drafts.empty()) { imap.logout(); return; }
+  CHECK(imap.append(folders.drafts, {"\\Draft", "\\Seen"}, raw, err));
+  MailboxInfo sel;
+  CHECK(imap.select(folders.drafts, false, sel, err));
+  SearchQuery q;
+  q.subject = "Borrador de prueba del gestor";
+  std::vector<uint32_t> uids;
+  CHECK(imap.search(q, uids, err));
+  printf("   borradores encontrados: %zu\n", uids.size());
+  CHECK(!uids.empty());
+  for (uint32_t uid : uids) CHECK(imap.deleteMessages({uid}, std::string(), err));
+  imap.logout();
+}

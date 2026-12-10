@@ -279,20 +279,27 @@ Socket TcpListener::acceptOne(int timeoutMs) {
   if (h_ < 0) return result;
   fd_set rfds;
   FD_ZERO(&rfds);
-  FD_SET((unsigned)(intptr_t)h_, &rfds);
   struct timeval tv;
   tv.tv_sec = timeoutMs / 1000;
   tv.tv_usec = (timeoutMs % 1000) * 1000;
-  int sr = select((int)(intptr_t)h_ + 1, &rfds, nullptr, nullptr, &tv);
+#ifdef _WIN32
+  SOCKET ls = (SOCKET)h_;
+  FD_SET(ls, &rfds);
+  int sr = select(0, &rfds, nullptr, nullptr, &tv);
+#else
+  int ls = (int)h_;
+  FD_SET(ls, &rfds);
+  int sr = select(ls + 1, &rfds, nullptr, nullptr, &tv);
+#endif
   if (sr <= 0) return result;
 #ifdef _WIN32
-  SOCKET c = accept((SOCKET)h_, nullptr, nullptr);
+  SOCKET c = accept(ls, nullptr, nullptr);
   if (c == INVALID_SOCKET) return result;
   DWORD to = 5000;
   setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, (const char*)&to, sizeof to);
   setsockopt(c, SOL_SOCKET, SO_SNDTIMEO, (const char*)&to, sizeof to);
 #else
-  int c = accept((int)h_, nullptr, nullptr);
+  int c = accept(ls, nullptr, nullptr);
   if (c < 0) return result;
   struct timeval to;
   to.tv_sec = 5; to.tv_usec = 0;
