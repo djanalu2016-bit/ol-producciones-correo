@@ -105,8 +105,8 @@ INT_PTR CALLBACK accountsProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam) 
       fillCombo(dlg, st);
       loadAccount(dlg, st);
       SetDlgItemTextW(dlg, IDC_ACC_HINT,
-                      L"En Gmail hay que usar una contrasena de aplicacion "
-                      L"(myaccount.google.com/apppasswords), no la contrasena normal.");
+                      L"En Gmail hay que usar una contraseña de aplicación "
+                      L"(myaccount.google.com/apppasswords), no la contraseña normal.");
       SetFocus(GetDlgItem(dlg, IDC_ACC_EMAIL));
       return FALSE;
     }
@@ -125,7 +125,7 @@ INT_PTR CALLBACK accountsProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam) 
         setText(dlg, IDC_ACC_EMAIL, L"");
         setText(dlg, IDC_ACC_PASS, L"");
         applyDefaultsFor(dlg, L"");
-        SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Cuenta nueva: escriba el correo y la contrasena.");
+        SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Cuenta nueva: escriba el correo y la contraseña.");
         SetFocus(GetDlgItem(dlg, IDC_ACC_EMAIL));
         return TRUE;
       }
@@ -134,7 +134,7 @@ INT_PTR CALLBACK accountsProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam) 
                                          ? &st->cfg->accounts[(size_t)st->index]
                                          : nullptr);
         if (a.email.empty()) {
-          SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Falta la direccion de correo.");
+          SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Falta la dirección de correo.");
           SetFocus(GetDlgItem(dlg, IDC_ACC_EMAIL));
           return TRUE;
         }
@@ -173,16 +173,16 @@ INT_PTR CALLBACK accountsProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam) 
       }
       if (id == IDC_ACC_TEST) {
         Account a = readAccount(dlg, nullptr);
-        SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Probando la conexion, espere...");
+        SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Probando la conexión, espere...");
         SetCursor(LoadCursorW(nullptr, IDC_WAIT));
         MailService svc(a);
         std::string err;
         bool ok = svc.testConnection(err);
         SetCursor(LoadCursorW(nullptr, IDC_ARROW));
         if (ok)
-          SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Conexion correcta: el servidor acepto la cuenta.");
+          SetDlgItemTextW(dlg, IDC_ACC_STATUS, L"Conexión correcta: el servidor acepto la cuenta.");
         else {
-          std::wstring text = L"Fallo la conexion: " + widen(err);
+          std::wstring text = L"Falló la conexión: " + widen(err);
           SetDlgItemTextW(dlg, IDC_ACC_STATUS, text.c_str());
         }
         return TRUE;

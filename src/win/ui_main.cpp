@@ -116,7 +116,7 @@ static void fillMessageList() {
     std::wstring subject = widen(m.subject);
     if (m.hasAttachments) subject += L" [adjunto]";
     std::wstring date = widen(formatDateLocal(m.date, false));
-    std::wstring state = m.seen ? L"Leido" : L"Sin leer";
+    std::wstring state = m.seen ? L"Leído" : L"Sin leer";
     LVITEMW item;
     ZeroMemory(&item, sizeof item);
     item.mask = LVIF_TEXT | LVIF_PARAM;
@@ -337,7 +337,7 @@ void applyJobResult(JobResult* r) {
     }
     case JOB_SEND: {
       if (r->ok) {
-        MessageBoxW(g_app.main, L"El mensaje se envio.", L"OL Producciones - Correo",
+        MessageBoxW(g_app.main, L"El mensaje se envió.", L"OL Producciones - Correo",
                     MB_ICONINFORMATION | MB_OK);
         announce(L"Mensaje enviado.");
       } else {
@@ -360,7 +360,7 @@ void applyJobResult(JobResult* r) {
     }
     case JOB_SEARCH: {
       if (!r->ok) {
-        MessageBoxW(g_app.main, (L"La busqueda fallo.\r\n\r\n" + r->error).c_str(),
+        MessageBoxW(g_app.main, (L"La búsqueda fallo.\r\n\r\n" + r->error).c_str(),
                     L"OL Producciones", MB_ICONERROR | MB_OK);
         break;
       }

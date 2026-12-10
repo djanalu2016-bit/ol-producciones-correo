@@ -62,7 +62,8 @@ if(WIN32)
     src/win/worker.cpp
     src/win/app.rc
   )
-  target_link_libraries(correo_ol PRIVATE correo_core comctl32 shlwapi shell32 ole32 uxtheme)
+  set_target_properties(correo_ol PROPERTIES OUTPUT_NAME "OLProduccionesCorreo")
+  target_link_libraries(correo_ol PRIVATE correo_core comctl32 shlwapi shell32 ole32 uxtheme gdi32)
 endif()
 
 enable_testing()

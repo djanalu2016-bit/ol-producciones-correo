@@ -27,10 +27,20 @@ jobs:
           .\build\Release\correo_tests.exe live_tls
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Comprobar los textos de la interfaz
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path "build\Release\OLProduccionesCorreo.exe"
+          $text = [Text.Encoding]::Unicode.GetString([IO.File]::ReadAllBytes($exe))
+          foreach ($w in @("Contraseña","conexión","leído","Adjuntos","Versión")) {
+            if (-not $text.Contains($w)) { Write-Error "Falta el texto '$w' en los recursos"; exit 1 }
+          }
+          Write-Output "Textos con acentos correctos en los recursos."
+
       - name: Prueba de la ventana
         shell: pwsh
         run: |
-          .\build\Release\correo_ol.exe --selftest-ui
+          .\build\Release\OLProduccionesCorreo.exe --selftest-ui
           $code = $LASTEXITCODE
           if (Test-Path selftest-ui.txt) { Get-Content selftest-ui.txt }
           if ($code -ne 0) { exit $code }
@@ -39,7 +49,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          pwsh tools\screenshot.ps1 -Exe build\Release\correo_ol.exe -Out dist\captura.png -AppArgs @("--demo-ui")
+          pwsh tools\screenshot.ps1 -Exe build\Release\OLProduccionesCorreo.exe -Out dist\captura.png -AppArgs @("--demo-ui")
 
       - name: Instalar Inno Setup
         run: choco install innosetup --no-progress -y

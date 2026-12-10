@@ -18,8 +18,8 @@ BEGIN
         MENUITEM "&Responder\tCtrl+R",           IDM_MAIL_REPLY
         MENUITEM "Reenviar\tCtrl+Mayus+R",       IDM_MAIL_FORWARD
         MENUITEM SEPARATOR
-        MENUITEM "Marcar como &leido",           IDM_MAIL_MARK_READ
-        MENUITEM "Marcar como &no leido",        IDM_MAIL_MARK_UNREAD
+        MENUITEM "Marcar como &leído",           IDM_MAIL_MARK_READ
+        MENUITEM "Marcar como &no leído",        IDM_MAIL_MARK_UNREAD
         MENUITEM "&Eliminar",                    IDM_MAIL_DELETE
         MENUITEM SEPARATOR
         MENUITEM "A&ctualizar\tF5",              IDM_MAIL_REFRESH
@@ -81,7 +81,7 @@ BEGIN
 
     LTEXT           "&Usuario:", -1, 8, 194, 70, 10
     EDITTEXT        IDC_ACC_USER, 80, 192, 290, 14, ES_AUTOHSCROLL
-    LTEXT           "Contra&sena:", -1, 8, 212, 70, 10
+    LTEXT           "&Contraseña:", -1, 8, 212, 70, 10
     EDITTEXT        IDC_ACC_PASS, 80, 210, 290, 14, ES_PASSWORD | ES_AUTOHSCROLL
 
     LTEXT           "", IDC_ACC_HINT, 8, 232, 362, 20
@@ -89,7 +89,7 @@ BEGIN
 
     PUSHBUTTON      "&Nuevo", IDC_ACC_NEW, 8, 272, 60, 18
     PUSHBUTTON      "&Guardar", IDC_ACC_SAVE, 74, 272, 60, 18
-    PUSHBUTTON      "&Probar conexion", IDC_ACC_TEST, 140, 272, 90, 18
+    PUSHBUTTON      "&Probar conexión", IDC_ACC_TEST, 140, 272, 90, 18
     PUSHBUTTON      "E&liminar", IDC_ACC_DELETE, 236, 272, 60, 18
     DEFPUSHBUTTON   "Cerrar", IDC_ACC_CLOSE, 308, 272, 62, 18
 END
@@ -109,7 +109,7 @@ BEGIN
     EDITTEXT        IDC_SEARCH_SINCE, 110, 68, 80, 14, ES_AUTOHSCROLL
     LTEXT           "&Hasta:", -1, 8, 90, 100, 10
     EDITTEXT        IDC_SEARCH_BEFORE, 110, 88, 80, 14, ES_AUTOHSCROLL
-    CONTROL         "Solo los &no leidos", IDC_SEARCH_UNSEEN, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 110, 108, 120, 12
+    CONTROL         "Solo los &no leídos", IDC_SEARCH_UNSEEN, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 110, 108, 120, 12
     LTEXT           "&Carpeta:", -1, 8, 130, 100, 10
     COMBOBOX        IDC_SEARCH_FOLDER, 110, 128, 180, 90, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     DEFPUSHBUTTON   "&Buscar", IDC_SEARCH_GO, 130, 160, 70, 18
@@ -135,8 +135,8 @@ BEGIN
     LTEXT           "OL Producciones", -1, 10, 10, 200, 12
     LTEXT           "Gestor de correo accesible para Windows.", -1, 10, 26, 250, 10
     LTEXT           "Funciona con lector de pantalla y solo con el teclado.", -1, 10, 40, 250, 10
-    LTEXT           "Hecho para Ana Lucia Nunez.", -1, 10, 54, 250, 10
-    LTEXT           "Version 1.0.0", -1, 10, 74, 200, 10
+    LTEXT           "Hecho para Ana Lucía Núñez.", -1, 10, 54, 250, 10
+    LTEXT           "Versión 1.0.0", -1, 10, 74, 200, 10
     DEFPUSHBUTTON   "Aceptar", IDOK, 200, 104, 70, 18
 END
 
@@ -154,7 +154,7 @@ BEGIN
     LTEXT           "Supr: eliminar el mensaje seleccionado.", -1, 10, 94, 310, 10
     LTEXT           "En la ventana de mensaje: Enter envia (boton Enviar).", -1, 10, 108, 310, 10
     LTEXT           "Alt+F4 cierra la ventana. Tab recorre los campos.", -1, 10, 122, 310, 10
-    LTEXT           "Gmail necesita una contrasena de aplicacion.", -1, 10, 136, 310, 10
+    LTEXT           "Gmail necesita una contraseña de aplicación.", -1, 10, 136, 310, 10
     DEFPUSHBUTTON   "Aceptar", IDOK, 250, 186, 70, 18
 END
 

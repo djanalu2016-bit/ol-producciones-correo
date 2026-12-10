@@ -70,7 +70,7 @@ void collectFields(ComposeState* st) {
 void doSend(ComposeState* st) {
   collectFields(st);
   if (trim(st->msg.to).empty()) {
-    MessageBoxW(st->hwnd, L"Escriba la direccion del destinatario en el campo Para.",
+    MessageBoxW(st->hwnd, L"Escriba la dirección del destinatario en el campo Para.",
                 L"OL Producciones", MB_ICONWARNING | MB_OK);
     SetFocus(st->to);
     return;
