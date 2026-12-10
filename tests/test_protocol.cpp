@@ -304,6 +304,19 @@ TEST(imap_clave_incorrecta) {
   srv.join();
 }
 
+TEST(smtp_rechaza_login_sin_cifrado) {
+  FakeSmtp srv;
+  std::string err;
+  CHECK(srv.start(err));
+  if (!srv.port) return;
+  SmtpClient inseguro("127.0.0.1", srv.port, false, false, "ana@example.com", "secreta", 5000);
+  std::string err2;
+  inseguro.connect(err2);
+  CHECK(!inseguro.auth(err2));
+  inseguro.close();
+  srv.join();
+}
+
 TEST(smtp_contra_servidor_simulado) {
   FakeSmtp srv;
   std::string err;
@@ -312,11 +325,6 @@ TEST(smtp_contra_servidor_simulado) {
   SmtpClient c("127.0.0.1", srv.port, false, false, "", "", 5000);
   CHECK(c.connect(err));
   CHECK(c.auth(err));
-  SmtpClient inseguro("127.0.0.1", srv.port, false, false, "ana@example.com", "secreta", 5000);
-  std::string err2;
-  inseguro.connect(err2);
-  CHECK(!inseguro.auth(err2));
-  inseguro.close();
   std::string msg = "Subject: prueba\r\n\r\nlinea uno\r\n.punto al inicio\r\nfin\r\n";
   CHECK(c.sendMail("contacto@olproducciones.com", {"dj.analu2016@gmail.com"}, msg, err));
   c.close();
