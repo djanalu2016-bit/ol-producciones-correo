@@ -1,0 +1,47 @@
+; Instalador de OL Producciones, gestor de correo (Windows)
+; Se compila con Inno Setup 6: ISCC.exe installer\ol-producciones-correo.iss
+
+#define AppVisibleName "OL Producciones"
+#define AppVersion "1.0.0"
+#define ExeName "OLProduccionesCorreo.exe"
+#define BuildDir "..\build\Release"
+
+[Setup]
+; Identificador propio: no choca con la app de radios, que tambien se llama OL Producciones.
+AppId={{6F1B7C42-93AE-4D57-8B0E-2A5D7C93E1B4}
+AppName={#AppVisibleName}
+AppVersion={#AppVersion}
+AppVerName={#AppVisibleName} - correo {#AppVersion}
+AppPublisher=OL Producciones
+DefaultDirName={autopf}\OL Producciones Correo
+DefaultGroupName=OL Producciones
+DisableProgramGroupPage=yes
+OutputDir=..\dist
+OutputBaseFilename=OLProduccionesCorreo-Setup-{#AppVersion}
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+UninstallDisplayIcon={app}\{#ExeName}
+UninstallDisplayName={#AppVisibleName} - correo
+ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed=x64compatible
+
+[Languages]
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
+
+[Files]
+Source: "{#BuildDir}\{#ExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\README.md"; DestDir: "{app}"; DestName: "LEAME.md"; Flags: ignoreversion
+
+[Icons]
+Name: "{group}\OL Producciones (correo)"; Filename: "{app}\{#ExeName}"
+Name: "{group}\Desinstalar OL Producciones (correo)"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\OL Producciones (correo)"; Filename: "{app}\{#ExeName}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\{#ExeName}"; Description: "Abrir {#AppVisibleName}"; Flags: nowait postinstall skipifsilent

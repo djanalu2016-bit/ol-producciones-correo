@@ -1,0 +1,69 @@
+cmake_minimum_required(VERSION 3.16)
+project(correo_ol LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+if(MSVC)
+  add_compile_options(/utf-8 /W3 /EHsc /MP)
+  add_compile_definitions(_CRT_SECURE_NO_WARNINGS NOMINMAX UNICODE _UNICODE)
+endif()
+
+set(CORE_SOURCES
+  src/core/util.cpp
+  src/core/net.cpp
+  src/core/stream_plain.cpp
+  src/core/message.cpp
+  src/core/imap.cpp
+  src/core/smtp.cpp
+  src/core/account.cpp
+  src/core/service.cpp
+)
+if(WIN32)
+  list(APPEND CORE_SOURCES src/core/stream_tls_schannel.cpp)
+else()
+  list(APPEND CORE_SOURCES src/core/stream_tls_openssl.cpp)
+endif()
+
+add_library(correo_core STATIC ${CORE_SOURCES})
+target_include_directories(correo_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/core)
+
+if(WIN32)
+  target_link_libraries(correo_core PUBLIC ws2_32 secur32 crypt32)
+else()
+  find_package(Threads REQUIRED)
+  target_link_libraries(correo_core PUBLIC Threads::Threads)
+  find_path(OSSL_INCLUDE_DIR openssl/ssl.h PATHS /usr/include /usr/include/node /usr/local/include)
+  find_library(OSSL_SSL_LIB NAMES ssl libssl.so.3 PATHS /usr/lib/x86_64-linux-gnu /usr/lib /usr/local/lib)
+  find_library(OSSL_CRYPTO_LIB NAMES crypto libcrypto.so.3 PATHS /usr/lib/x86_64-linux-gnu /usr/lib /usr/local/lib)
+  if(OSSL_INCLUDE_DIR AND OSSL_SSL_LIB AND OSSL_CRYPTO_LIB)
+    message(STATUS "TLS con OpenSSL para pruebas: ${OSSL_SSL_LIB}")
+    target_compile_definitions(correo_core PUBLIC CORREO_HAVE_OPENSSL)
+    target_include_directories(correo_core PUBLIC ${OSSL_INCLUDE_DIR})
+    target_link_libraries(correo_core PUBLIC ${OSSL_SSL_LIB} ${OSSL_CRYPTO_LIB})
+  endif()
+endif()
+
+add_executable(correo_tests
+  tests/run_tests.cpp
+  tests/test_core.cpp
+  tests/test_protocol.cpp
+  tests/test_live.cpp
+)
+target_include_directories(correo_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+target_link_libraries(correo_tests PRIVATE correo_core)
+
+if(WIN32)
+  add_executable(correo_ol WIN32
+    src/win/main.cpp
+    src/win/ui_main.cpp
+    src/win/ui_compose.cpp
+    src/win/ui_dialogs.cpp
+    src/win/worker.cpp
+    src/win/app.rc
+  )
+  target_link_libraries(correo_ol PRIVATE correo_core comctl32 shlwapi shell32 ole32 uxtheme)
+endif()
+
+enable_testing()
+add_test(NAME correo_tests COMMAND correo_tests)

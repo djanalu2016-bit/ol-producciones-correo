@@ -1,0 +1,1 @@
+/usr/bin/c++ -g CMakeFiles/correo_tests.dir/tests/run_tests.cpp.o CMakeFiles/correo_tests.dir/tests/test_core.cpp.o CMakeFiles/correo_tests.dir/tests/test_protocol.cpp.o CMakeFiles/correo_tests.dir/tests/test_live.cpp.o -o correo_tests  libcorreo_core.a /usr/lib/x86_64-linux-gnu/libssl.so.3 /usr/lib/x86_64-linux-gnu/libcrypto.so.3 

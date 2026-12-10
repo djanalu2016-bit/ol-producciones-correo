@@ -1,0 +1,187 @@
+#pragma code_page(65001)
+#include <windows.h>
+#include "resource.h"
+
+1 RT_MANIFEST "app.manifest"
+
+IDR_MAINMENU MENU
+BEGIN
+    POPUP "&Archivo"
+    BEGIN
+        MENUITEM "&Cuentas de correo...",        IDM_FILE_ACCOUNTS
+        MENUITEM SEPARATOR
+        MENUITEM "&Salir",                       IDM_FILE_EXIT
+    END
+    POPUP "&Correo"
+    BEGIN
+        MENUITEM "&Nuevo mensaje\tCtrl+N",       IDM_MAIL_NEW
+        MENUITEM "&Responder\tCtrl+R",           IDM_MAIL_REPLY
+        MENUITEM "Reenviar\tCtrl+Mayus+R",       IDM_MAIL_FORWARD
+        MENUITEM SEPARATOR
+        MENUITEM "Marcar como &leido",           IDM_MAIL_MARK_READ
+        MENUITEM "Marcar como &no leido",        IDM_MAIL_MARK_UNREAD
+        MENUITEM "&Eliminar",                    IDM_MAIL_DELETE
+        MENUITEM SEPARATOR
+        MENUITEM "A&ctualizar\tF5",              IDM_MAIL_REFRESH
+        MENUITEM "&Buscar...\tCtrl+F",           IDM_MAIL_SEARCH
+        MENUITEM "&Adjuntos...\tCtrl+J",         IDM_MAIL_ATTACH
+    END
+    POPUP "&Ver"
+    BEGIN
+        MENUITEM "&Carpetas",                    IDM_VIEW_FOLDERS
+        MENUITEM "&Mensajes\tF6",                IDM_VIEW_LIST
+        MENUITEM "&Lectura",                     IDM_VIEW_BODY
+    END
+    POPUP "A&yuda"
+    BEGIN
+        MENUITEM "&Teclas y ayuda\tF1",          IDM_HELP_KEYS
+        MENUITEM "&Acerca de",                   IDM_HELP_ABOUT
+    END
+END
+
+IDR_ACCEL ACCELERATORS
+BEGIN
+    "N",        IDM_MAIL_NEW,        VIRTKEY, CONTROL
+    "R",        IDM_MAIL_REPLY,      VIRTKEY, CONTROL
+    "R",        IDM_MAIL_FORWARD,    VIRTKEY, CONTROL, SHIFT
+    "F",        IDM_MAIL_SEARCH,     VIRTKEY, CONTROL
+    "J",        IDM_MAIL_ATTACH,     VIRTKEY, CONTROL
+    VK_F5,      IDM_MAIL_REFRESH,    VIRTKEY
+    VK_F6,      IDM_VIEW_LIST,       VIRTKEY
+    VK_F1,      IDM_HELP_KEYS,       VIRTKEY
+END
+
+IDD_ACCOUNTS DIALOGEX 0, 0, 380, 300
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Cuentas de correo - OL Producciones"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    LTEXT           "&Cuenta:", -1, 8, 10, 70, 10
+    COMBOBOX        IDC_ACC_COMBO, 80, 8, 200, 90, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+
+    LTEXT           "&Nombre:", -1, 8, 40, 70, 10
+    EDITTEXT        IDC_ACC_NAME, 80, 38, 290, 14, ES_AUTOHSCROLL
+    LTEXT           "&Correo:", -1, 8, 58, 70, 10
+    EDITTEXT        IDC_ACC_EMAIL, 80, 56, 290, 14, ES_AUTOHSCROLL
+
+    GROUPBOX        "Entrada (IMAP)", -1, 8, 76, 362, 52
+    LTEXT           "Servidor:", -1, 16, 90, 50, 10
+    EDITTEXT        IDC_ACC_IMAP_HOST, 70, 88, 180, 14, ES_AUTOHSCROLL
+    LTEXT           "Puerto:", -1, 258, 90, 40, 10
+    EDITTEXT        IDC_ACC_IMAP_PORT, 300, 88, 50, 14, ES_NUMBER
+    CONTROL         "Cifrado SSL", IDC_ACC_IMAP_TLS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 16, 108, 90, 12
+
+    GROUPBOX        "Salida (SMTP)", -1, 8, 132, 362, 52
+    LTEXT           "Servidor:", -1, 16, 146, 50, 10
+    EDITTEXT        IDC_ACC_SMTP_HOST, 70, 144, 180, 14, ES_AUTOHSCROLL
+    LTEXT           "Puerto:", -1, 258, 146, 40, 10
+    EDITTEXT        IDC_ACC_SMTP_PORT, 300, 144, 50, 14, ES_NUMBER
+    CONTROL         "Cifrado SSL", IDC_ACC_SMTP_TLS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 16, 164, 90, 12
+    CONTROL         "STARTTLS (puerto 587)", IDC_ACC_SMTP_STARTTLS, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 120, 164, 140, 12
+
+    LTEXT           "&Usuario:", -1, 8, 194, 70, 10
+    EDITTEXT        IDC_ACC_USER, 80, 192, 290, 14, ES_AUTOHSCROLL
+    LTEXT           "Contra&sena:", -1, 8, 212, 70, 10
+    EDITTEXT        IDC_ACC_PASS, 80, 210, 290, 14, ES_PASSWORD | ES_AUTOHSCROLL
+
+    LTEXT           "", IDC_ACC_HINT, 8, 232, 362, 20
+    LTEXT           "", IDC_ACC_STATUS, 8, 254, 362, 10
+
+    PUSHBUTTON      "&Nuevo", IDC_ACC_NEW, 8, 272, 60, 18
+    PUSHBUTTON      "&Guardar", IDC_ACC_SAVE, 74, 272, 60, 18
+    PUSHBUTTON      "&Probar conexion", IDC_ACC_TEST, 140, 272, 90, 18
+    PUSHBUTTON      "E&liminar", IDC_ACC_DELETE, 236, 272, 60, 18
+    DEFPUSHBUTTON   "Cerrar", IDC_ACC_CLOSE, 308, 272, 62, 18
+END
+
+IDD_SEARCH DIALOGEX 0, 0, 300, 190
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Buscar mensajes - OL Producciones"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    LTEXT           "&Texto que contiene:", -1, 8, 10, 100, 10
+    EDITTEXT        IDC_SEARCH_TEXT, 110, 8, 180, 14, ES_AUTOHSCROLL
+    LTEXT           "&De (remitente):", -1, 8, 30, 100, 10
+    EDITTEXT        IDC_SEARCH_FROM, 110, 28, 180, 14, ES_AUTOHSCROLL
+    LTEXT           "&Asunto:", -1, 8, 50, 100, 10
+    EDITTEXT        IDC_SEARCH_SUBJECT, 110, 48, 180, 14, ES_AUTOHSCROLL
+    LTEXT           "&Desde (dd/mm/aaaa):", -1, 8, 70, 100, 10
+    EDITTEXT        IDC_SEARCH_SINCE, 110, 68, 80, 14, ES_AUTOHSCROLL
+    LTEXT           "&Hasta:", -1, 8, 90, 100, 10
+    EDITTEXT        IDC_SEARCH_BEFORE, 110, 88, 80, 14, ES_AUTOHSCROLL
+    CONTROL         "Solo los &no leidos", IDC_SEARCH_UNSEEN, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 110, 108, 120, 12
+    LTEXT           "&Carpeta:", -1, 8, 130, 100, 10
+    COMBOBOX        IDC_SEARCH_FOLDER, 110, 128, 180, 90, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    DEFPUSHBUTTON   "&Buscar", IDC_SEARCH_GO, 130, 160, 70, 18
+    PUSHBUTTON      "Cancelar", IDC_SEARCH_CANCEL, 210, 160, 70, 18
+END
+
+IDD_ATTACHMENTS DIALOGEX 0, 0, 300, 160
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Adjuntos del mensaje - OL Producciones"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    LTEXT           "Elija un adjunto y pulse Guardar como:", -1, 8, 8, 200, 10
+    LISTBOX         IDC_ATT_LIST, 8, 22, 284, 100, LBS_NOTIFY | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "&Guardar como...", IDC_ATT_SAVE, 130, 132, 80, 18
+    DEFPUSHBUTTON   "Cerrar", IDC_ATT_CLOSE, 216, 132, 76, 18
+END
+
+IDD_ABOUT DIALOGEX 0, 0, 280, 130
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Acerca de - OL Producciones"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    LTEXT           "OL Producciones", -1, 10, 10, 200, 12
+    LTEXT           "Gestor de correo accesible para Windows.", -1, 10, 26, 250, 10
+    LTEXT           "Funciona con lector de pantalla y solo con el teclado.", -1, 10, 40, 250, 10
+    LTEXT           "Hecho para Ana Lucia Nunez.", -1, 10, 54, 250, 10
+    LTEXT           "Version 1.0.0", -1, 10, 74, 200, 10
+    DEFPUSHBUTTON   "Aceptar", IDOK, 200, 104, 70, 18
+END
+
+IDD_KEYS DIALOGEX 0, 0, 330, 210
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Teclas y ayuda - OL Producciones"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    LTEXT           "Tab y Mayus+Tab: cambia entre carpetas, mensajes y lectura.", -1, 10, 10, 310, 10
+    LTEXT           "Flechas: se mueve por la lista. Enter: abre el mensaje.", -1, 10, 24, 310, 10
+    LTEXT           "F6: va a la lista de mensajes. F5: actualiza.", -1, 10, 38, 310, 10
+    LTEXT           "Ctrl+N: mensaje nuevo. Ctrl+R: responder.", -1, 10, 52, 310, 10
+    LTEXT           "Ctrl+Mayus+R: reenviar. Ctrl+F: buscar.", -1, 10, 66, 310, 10
+    LTEXT           "Ctrl+J: ver y guardar adjuntos.", -1, 10, 80, 310, 10
+    LTEXT           "Supr: eliminar el mensaje seleccionado.", -1, 10, 94, 310, 10
+    LTEXT           "En la ventana de mensaje: Enter envia (boton Enviar).", -1, 10, 108, 310, 10
+    LTEXT           "Alt+F4 cierra la ventana. Tab recorre los campos.", -1, 10, 122, 310, 10
+    LTEXT           "Gmail necesita una contrasena de aplicacion.", -1, 10, 136, 310, 10
+    DEFPUSHBUTTON   "Aceptar", IDOK, 250, 186, 70, 18
+END
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 1,0,0,0
+ PRODUCTVERSION 1,0,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040a04b0"
+        BEGIN
+            VALUE "CompanyName", "OL Producciones"
+            VALUE "FileDescription", "OL Producciones (correo)"
+            VALUE "FileVersion", "1.0.0.0"
+            VALUE "InternalName", "OLProduccionesCorreo"
+            VALUE "OriginalFilename", "OLProduccionesCorreo.exe"
+            VALUE "ProductName", "OL Producciones"
+            VALUE "ProductVersion", "1.0.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x40a, 1200
+    END
+END

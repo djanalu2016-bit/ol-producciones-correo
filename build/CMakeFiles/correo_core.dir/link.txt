@@ -1,0 +1,2 @@
+/usr/bin/ar qc libcorreo_core.a CMakeFiles/correo_core.dir/src/core/util.cpp.o CMakeFiles/correo_core.dir/src/core/net.cpp.o CMakeFiles/correo_core.dir/src/core/stream_plain.cpp.o CMakeFiles/correo_core.dir/src/core/message.cpp.o CMakeFiles/correo_core.dir/src/core/imap.cpp.o CMakeFiles/correo_core.dir/src/core/smtp.cpp.o CMakeFiles/correo_core.dir/src/core/account.cpp.o CMakeFiles/correo_core.dir/src/core/service.cpp.o CMakeFiles/correo_core.dir/src/core/stream_tls_openssl.cpp.o
+/usr/bin/ranlib libcorreo_core.a

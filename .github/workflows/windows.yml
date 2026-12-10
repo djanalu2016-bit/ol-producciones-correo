@@ -1,0 +1,61 @@
+name: windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  compilar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar CMake
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Compilar
+        run: cmake --build build --config Release --parallel
+
+      - name: Pruebas automaticas
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Cifrado TLS contra servidores reales
+        shell: pwsh
+        run: |
+          $env:CORREO_LIVE_TLS = "1"
+          .\build\Release\correo_tests.exe live_tls
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Prueba de la ventana
+        shell: pwsh
+        run: |
+          .\build\Release\correo_ol.exe --selftest-ui
+          $code = $LASTEXITCODE
+          if (Test-Path selftest-ui.txt) { Get-Content selftest-ui.txt }
+          if ($code -ne 0) { exit $code }
+
+      - name: Captura de pantalla de la ventana
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          pwsh tools\screenshot.ps1 -Exe build\Release\correo_ol.exe -Out dist\captura.png -AppArgs @("--demo-ui")
+
+      - name: Instalar Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Compilar el instalador
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\ol-producciones-correo.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Guardar resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ol-producciones-correo-windows
+          path: |
+            dist/*.exe
+            dist/captura.png
+            selftest-ui.txt
