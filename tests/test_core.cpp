@@ -110,7 +110,7 @@ TEST(parseo_de_mensaje_multipart) {
 
 TEST(construir_y_releer_mensaje) {
   OutgoingMessage m;
-  m.fromName = "Ana N\xC3\xBA\xC3\xB1ez";
+  m.fromName = "Ana N\xC3\xBA\xC3\xB1" "ez";
   m.fromAddr = "contacto@olproducciones.com";
   m.to = "dj.analu2016@gmail.com";
   m.cc = "programas@olproducciones.com";

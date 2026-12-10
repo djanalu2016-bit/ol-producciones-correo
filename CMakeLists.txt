@@ -66,6 +66,10 @@ if(WIN32)
     src/win/app.rc
   )
   set_target_properties(correo_ol PROPERTIES OUTPUT_NAME "OLProduccionesCorreo")
+  # El manifiesto va dentro de app.rc; que el enlazador no agregue otro.
+  if(MSVC)
+    target_link_options(correo_ol PRIVATE "/MANIFEST:NO")
+  endif()
   target_link_libraries(correo_ol PRIVATE correo_core comctl32 shlwapi shell32 ole32 uxtheme gdi32)
 endif()
 
