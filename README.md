@@ -2,7 +2,7 @@
 
 Gestor de correo de escritorio para Windows, hecho para usarse con lector de pantalla
 (NVDA) y solo con el teclado. Es una app aparte de la app de radios: se instala en su
-propia carpeta y tiene su propio ejecutable e instalador, asi que las dos pueden estar
+propia carpeta y tiene su propio ejecutable e instalador, así que las dos pueden estar
 instaladas a la vez sin pisarse.
 
 ## Que hace
@@ -10,11 +10,11 @@ instaladas a la vez sin pisarse.
 - Lee y contesta correo de varias cuentas a la vez, cada una con su carpeta.
 - Carpetas del servidor (entrada, enviados, borradores, papelera) con cuantos mensajes
   sin leer tiene cada una.
-- Abre el mensaje completo, con los adjuntos a la vista y la opcion de guardarlos.
+- Abre el mensaje completo, con los adjuntos a la vista y la opción de guardarlos.
 - Escribe mensajes nuevos, responde y reenvia, con adjuntos.
 - Guarda borradores en el servidor (no en la computadora).
-- Busca por texto, remitente, asunto, fecha y "solo los no leidos".
-- Marca como leido o no leido, y elimina mandando a la papelera del servidor.
+- Busca por texto, remitente, asunto, fecha y "solo los no leídos".
+- Marca como leído o no leído, y elimina mandando a la papelera del servidor.
 - Se conecta de verdad por IMAP y SMTP, con cifrado TLS.
 
 ## Como se maneja (teclado)
@@ -24,7 +24,7 @@ instaladas a la vez sin pisarse.
 - `F5`: actualiza. `F6`: va a la lista de mensajes. `F1`: esta ayuda dentro del programa.
 - `Ctrl+N`: mensaje nuevo. `Ctrl+R`: responder. `Ctrl+Mayus+R`: reenviar.
 - `Ctrl+F`: buscar. `Ctrl+J`: ver y guardar adjuntos. `Supr`: eliminar.
-- En la ventana del mensaje: `Tab` recorre los campos y el boton Enviar envia.
+- En la ventana del mensaje: `Tab` recorre los campos y el boton Enviar envía.
 
 ## Cuentas
 
@@ -32,17 +32,17 @@ Se agregan en **Archivo > Cuentas de correo**. Para las cuentas de las emisoras
 (contacto@ y programas@) el servidor es `mail.olproducciones.com`, entrada en el puerto
 993 con SSL y salida en el 465 con SSL.
 
-En **Gmail** no sirve la contrasena normal: hay que crear una contrasena de aplicacion en
-<https://myaccount.google.com/apppasswords> y poner esa en el campo de la contrasena. El
+En **Gmail** no sirve la contraseña normal: hay que crear una contraseña de aplicacion en
+<https://myaccount.google.com/apppasswords> y poner esa en el campo de la contraseña. El
 programa avisa cuando Gmail rechaza el acceso por ese motivo.
 
-Las contrasenas se guardan cifradas con la proteccion de Windows (DPAPI), atadas a la
+Las contraseñas se guardan cifradas con la protección de Windows (DPAPI), atadas a la
 cuenta de usuario de la computadora, en `%APPDATA%\OL Producciones Correo\cuentas.ini`.
 
 ## Como esta hecho
 
 - C++17, sin dependencias externas en Windows: interfaz Win32 nativa (arbol, lista,
-  caja de texto y menus estandar, que es lo que el lector de pantalla lee bien) y
+  caja de texto y menus estándar, que es lo que el lector de pantalla lee bien) y
   cifrado TLS con Schannel, el del propio Windows.
 - Cliente IMAP y SMTP propios: `src/core/imap.cpp`, `src/core/smtp.cpp`.
 - Lectura y armado de mensajes MIME (adjuntos, acentos, HTML a texto): `src/core/message.cpp`.
@@ -67,7 +67,7 @@ El instalador se arma con Inno Setup 6:
 ```
 
 Todo esto corre solo en GitHub Actions en cada cambio (`.github/workflows/windows.yml`),
-que ademas deja el instalador y una captura de la ventana como resultados.
+que además deja el instalador y una captura de la ventana como resultados.
 
 ## Pruebas contra servidores reales
 
