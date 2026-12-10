@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   compilar:
     runs-on: windows-latest
@@ -70,6 +73,25 @@ jobs:
         shell: pwsh
         run: |
           pwsh tools\a11y-check.ps1 -Exe build\Release\OLProduccionesCorreo.exe -Out dist\a11y.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publicar la version
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $m = Select-String -Path src\core\version.h -Pattern 'CORREO_VERSION "([0-9]+\.[0-9]+\.[0-9]+)"'
+          if (-not $m) { Write-Error "no encontre la version"; exit 1 }
+          $v = $m.Matches[0].Groups[1].Value
+          $tag = "v$v"
+          $exe = Get-ChildItem dist\*.exe | Select-Object -First 1
+          if (-not $exe) { Write-Error "no hay instalador en dist"; exit 1 }
+          $sha = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          Write-Output "instalador: $($exe.Name) $($exe.Length) bytes sha256 $sha"
+          gh release view $tag --json tagName 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) { gh release delete $tag --yes --cleanup-tag }
+          gh release create $tag $exe.FullName dist\a11y.txt dist\captura.png --title "OL Producciones correo $v" --notes "Instalador de OL Producciones correo $v. SHA-256: $sha"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Guardar resultados
