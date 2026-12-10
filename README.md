@@ -26,11 +26,13 @@ instaladas a la vez sin pisarse.
 - `Ctrl+F`: buscar. `Ctrl+J`: ver y guardar adjuntos. `Supr`: eliminar.
 - En la ventana del mensaje: `Tab` recorre los campos y el boton Enviar envía.
 
-## Cuentas
+## La primera vez
 
-Se agregan en **Archivo > Cuentas de correo**. Para las cuentas de las emisoras
-(contacto@ y programas@) el servidor es `mail.olproducciones.com`, entrada en el puerto
-993 con SSL y salida en el 465 con SSL.
+El programa se instala sin ninguna cuenta. Abra **Archivo > Cuentas de correo**, pulse
+**Nuevo** y escriba su dirección: el programa completa solo los servidores y lo único que
+queda por escribir es la contraseña. Después pulse **Guardar**; el botón **Probar conexión**
+dice si entró bien. Para contacto@ y programas@ los servidores quedan como
+`mail.olproducciones.com`, puerto 993 con SSL para la entrada y 465 con SSL para la salida.
 
 En **Gmail** no sirve la contraseña normal: hay que crear una contraseña de aplicación en
 <https://myaccount.google.com/apppasswords> y poner esa en el campo de la contraseña. El

@@ -129,6 +129,17 @@ INT_PTR CALLBACK accountsProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam) 
         SetFocus(GetDlgItem(dlg, IDC_ACC_EMAIL));
         return TRUE;
       }
+      if (id == IDC_ACC_EMAIL && code == EN_CHANGE) {
+        // Al escribir la direccion, los servidores se llenan solos (solo si estan vacios).
+        std::wstring email = getText(dlg, IDC_ACC_EMAIL);
+        std::wstring hostActual = getText(dlg, IDC_ACC_IMAP_HOST);
+        if (!email.empty() && email.find(L'@') != std::wstring::npos && hostActual.empty()) {
+          applyDefaultsFor(dlg, email);
+          SetDlgItemTextW(dlg, IDC_ACC_STATUS,
+                          L"Servidores completados solos. Ahora escriba la contraseña.");
+        }
+        return TRUE;
+      }
       if (id == IDC_ACC_SAVE) {
         Account a = readAccount(dlg, st->index >= 0 && st->index < (int)st->cfg->accounts.size()
                                          ? &st->cfg->accounts[(size_t)st->index]
