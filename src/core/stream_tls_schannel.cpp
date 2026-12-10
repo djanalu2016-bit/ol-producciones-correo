@@ -227,7 +227,7 @@ std::unique_ptr<Stream> makeTlsStream(Socket&& sock, const std::string& host, in
   memset(&sc, 0, sizeof sc);
   sc.dwVersion = SCHANNEL_CRED_VERSION;
   sc.grbitEnabledProtocols = SP_PROT_TLS1_2_CLIENT;
-  sc.dwFlags = SCH_CRED_MANUAL_CRED_VALIDATION | SCH_CRED_NO_DEFAULT_CREDS | SCH_CRED_NO_SERVERNAME_CHECK;
+  sc.dwFlags = SCH_CRED_MANUAL_CRED_VALIDATION | SCH_CRED_NO_DEFAULT_CREDS;
   CredHandle cred;
   TimeStamp expiry;
   SECURITY_STATUS ss = AcquireCredentialsHandle(nullptr, const_cast<SEC_WCHAR*>(UNISP_NAME),
@@ -251,6 +251,7 @@ std::unique_ptr<Stream> makeTlsStream(Socket&& sock, const std::string& host, in
   // Nota: el bloque siguiente completa el handshake.
   std::vector<char> inData;
   std::string leftover;
+  int step = 0;
   while (true) {
     if (ss == SEC_I_CONTINUE_NEEDED || ss == SEC_E_OK) {
       if (outDesc.cBuffers > 0 && outBuf.cbBuffer > 0) {
@@ -289,6 +290,14 @@ std::unique_ptr<Stream> makeTlsStream(Socket&& sock, const std::string& host, in
     ss = InitializeSecurityContext(&cred, haveCtx ? &ctx : nullptr,
                                    const_cast<wchar_t*>(hostW.c_str()), flags, 0, 0, &inDesc, 0,
                                    haveCtx ? nullptr : &ctx, &outDesc, &outFlags, &expiry);
+    if (ss != SEC_E_OK && ss != SEC_I_CONTINUE_NEEDED && ss != SEC_E_INCOMPLETE_MESSAGE) {
+      char det[160];
+      snprintf(det, sizeof det, "paso %d del saludo TLS, %u bytes recibidos: %s", step,
+               (unsigned)inData.size(), sspiErrorText(ss).c_str());
+      err = det;
+      break;
+    }
+    step++;
     if (!haveCtx && (ss == SEC_E_OK || ss == SEC_I_CONTINUE_NEEDED || ss == SEC_I_INCOMPLETE_CREDENTIALS)) {
       haveCtx = true;
     }
