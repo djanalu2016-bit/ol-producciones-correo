@@ -7,6 +7,8 @@
 #define BuildDir "..\build\Release"
 
 [Setup]
+; Página de licencia de OL Producciones: se muestra y hay que aceptarla para instalar.
+LicenseFile=..\LICENSE
 ; Identificador propio: no choca con la app de radios, que tambien se llama OL Producciones.
 AppId={{6F1B7C42-93AE-4D57-8B0E-2A5D7C93E1B4}
 AppName={#AppVisibleName}
@@ -39,6 +41,7 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; Flags: unchecked
 
 [Files]
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "licencia.txt"; Flags: ignoreversion
 Source: "{#BuildDir}\{#ExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; DestName: "LEAME.md"; Flags: ignoreversion
 
