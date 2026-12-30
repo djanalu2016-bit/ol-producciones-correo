@@ -14,6 +14,7 @@ BEGIN
     END
     POPUP "&Correo"
     BEGIN
+        MENUITEM "&Abrir\tEnter",               IDM_MAIL_OPEN
         MENUITEM "&Nuevo mensaje\tCtrl+N",       IDM_MAIL_NEW
         MENUITEM "&Responder\tCtrl+R",           IDM_MAIL_REPLY
         MENUITEM "Reenviar\tCtrl+Mayus+R",       IDM_MAIL_FORWARD
