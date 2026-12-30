@@ -8,6 +8,12 @@
 
 namespace correo {
 
+std::string MailService::authSecret() const {
+  if (account_.useOAuth && !account_.oauthAccessToken.empty())
+    return "oauth2:" + account_.oauthAccessToken;
+  return account_.password;
+}
+
 bool MailService::connectAndLogin(ImapClient& imap, FolderSet& folders, std::string& err) {
   if (!imap.connect(err)) return false;
   if (!imap.login(err)) {
@@ -27,7 +33,7 @@ bool MailService::connectAndLogin(ImapClient& imap, FolderSet& folders, std::str
 
 bool MailService::testConnection(std::string& err) {
   ImapClient imap(account_.imapHost, account_.imapPort, account_.imapTls, account_.user,
-                  account_.password);
+                  authSecret());
   FolderSet folders;
   bool ok = connectAndLogin(imap, folders, err);
   imap.logout();
@@ -36,7 +42,7 @@ bool MailService::testConnection(std::string& err) {
 
 bool MailService::listFolders(std::vector<MailboxInfo>& out, std::string& err) {
   ImapClient imap(account_.imapHost, account_.imapPort, account_.imapTls, account_.user,
-                  account_.password);
+                  authSecret());
   if (!imap.connect(err)) return false;
   if (!imap.login(err)) return false;
   bool ok = imap.list(out, err);
@@ -47,7 +53,7 @@ bool MailService::listFolders(std::vector<MailboxInfo>& out, std::string& err) {
 bool MailService::loadMessages(const std::string& folder, int limit,
                                std::vector<MessageSummary>& out, std::string& err) {
   ImapClient imap(account_.imapHost, account_.imapPort, account_.imapTls, account_.user,
-                  account_.password);
+                  authSecret());
   FolderSet folders;
   if (!connectAndLogin(imap, folders, err)) return false;
   MailboxInfo sel;
@@ -65,7 +71,7 @@ bool MailService::loadMessages(const std::string& folder, int limit,
 bool MailService::loadMessage(const std::string& folder, uint32_t uid, FullMessage& out,
                               std::string& err) {
   ImapClient imap(account_.imapHost, account_.imapPort, account_.imapTls, account_.user,
-                  account_.password);
+                  authSecret());
   FolderSet folders;
   if (!connectAndLogin(imap, folders, err)) return false;
   MailboxInfo sel;
@@ -79,7 +85,7 @@ bool MailService::downloadAttachment(const std::string& folder, uint32_t uid,
                                      const AttachmentInfo& att, const std::string& targetPath,
                                      std::string& err) {
   ImapClient imap(account_.imapHost, account_.imapPort, account_.imapTls, account_.user,
-                  account_.password);
+                  authSecret());
   FolderSet folders;
   if (!connectAndLogin(imap, folders, err)) return false;
   MailboxInfo sel;
@@ -98,7 +104,7 @@ bool MailService::downloadAttachment(const std::string& folder, uint32_t uid,
 bool MailService::search(const std::string& folder, const SearchQuery& q,
                          std::vector<MessageSummary>& out, std::string& err) {
   ImapClient imap(account_.imapHost, account_.imapPort, account_.imapTls, account_.user,
-                  account_.password);
+                  authSecret());
   FolderSet folders;
   if (!connectAndLogin(imap, folders, err)) return false;
   MailboxInfo sel;
@@ -129,14 +135,14 @@ bool MailService::send(const OutgoingMessage& msg, std::string& err) {
   if (recipients.empty()) { err = "Falta la direccion del destinatario."; return false; }
   std::string raw = buildMimeMessage(msg);
   SmtpClient smtp(account_.smtpHost, account_.smtpPort, account_.smtpTls, account_.smtpStartTls,
-                  account_.user, account_.password);
+                  account_.user, authSecret());
   if (!smtp.connect(err)) return false;
   if (!smtp.auth(err)) return false;
   if (!smtp.sendMail(account_.email, recipients, raw, err)) return false;
   smtp.close();
   // copia en Enviados
   ImapClient imap(account_.imapHost, account_.imapPort, account_.imapTls, account_.user,
-                  account_.password);
+                  authSecret());
   FolderSet folders;
   std::string ignore;
   if (connectAndLogin(imap, folders, ignore)) {
@@ -149,7 +155,7 @@ bool MailService::send(const OutgoingMessage& msg, std::string& err) {
 bool MailService::saveDraft(const OutgoingMessage& msg, std::string& err) {
   std::string raw = buildMimeMessage(msg);
   ImapClient imap(account_.imapHost, account_.imapPort, account_.imapTls, account_.user,
-                  account_.password);
+                  authSecret());
   FolderSet folders;
   if (!connectAndLogin(imap, folders, err)) return false;
   std::string folder = folders.drafts.empty() ? account_.draftsFolder : folders.drafts;
@@ -160,7 +166,7 @@ bool MailService::saveDraft(const OutgoingMessage& msg, std::string& err) {
 
 bool MailService::markSeen(const std::string& folder, uint32_t uid, bool seen, std::string& err) {
   ImapClient imap(account_.imapHost, account_.imapPort, account_.imapTls, account_.user,
-                  account_.password);
+                  authSecret());
   FolderSet folders;
   if (!connectAndLogin(imap, folders, err)) return false;
   MailboxInfo sel;
@@ -172,7 +178,7 @@ bool MailService::markSeen(const std::string& folder, uint32_t uid, bool seen, s
 
 bool MailService::removeMessage(const std::string& folder, uint32_t uid, std::string& err) {
   ImapClient imap(account_.imapHost, account_.imapPort, account_.imapTls, account_.user,
-                  account_.password);
+                  authSecret());
   FolderSet folders;
   if (!connectAndLogin(imap, folders, err)) return false;
   MailboxInfo sel;
