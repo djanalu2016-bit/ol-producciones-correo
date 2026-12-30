@@ -2,7 +2,7 @@
 ; Se compila con Inno Setup 6: ISCC.exe installer\ol-producciones-correo.iss
 
 #define AppVisibleName "OL Producciones"
-#define AppVersion "1.1.2"
+#define AppVersion "1.1.3"
 #define ExeName "OLProduccionesCorreo.exe"
 #define BuildDir "..\build\Release"
 
