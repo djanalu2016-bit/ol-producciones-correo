@@ -39,12 +39,14 @@ static bool s_suppressPreview = false;
 std::wstring widen(const std::string& s) { return utf8ToWide(s); }
 std::string narrow(const std::wstring& w) { return wideToUtf8(w); }
 
-static int toolbarHeight() {
-  if (!g_app.toolbar) return 0;
-  RECT r;
-  GetWindowRect(g_app.toolbar, &r);
-  return r.bottom - r.top;
-}
+static const int kBarraAlto = 32;
+static const int kBarraIds[5] = {IDM_MAIL_NEW, IDM_MAIL_REPLY, IDM_MAIL_FORWARD, IDM_MAIL_DELETE,
+                                 IDM_MAIL_REFRESH};
+static const wchar_t* kBarraTextos[5] = {L"Nuevo", L"Responder", L"Reenviar", L"Eliminar",
+                                         L"Actualizar"};
+static const int kBarraAnchos[5] = {80, 100, 90, 90, 100};
+
+static int toolbarHeight() { return g_app.toolbar ? kBarraAlto : 0; }
 
 static void layoutChildren(HWND hwnd) {
   RECT rc;
@@ -59,7 +61,14 @@ static void layoutChildren(HWND hwnd) {
   }
   int width = rc.right;
   int barH = toolbarHeight();
-  if (g_app.toolbar) MoveWindow(g_app.toolbar, 0, 0, width, barH, TRUE);
+  if (barH > 0) {
+    int bx = 8;
+    for (int i = 0; i < 5; i++) {
+      if (!g_app.botones[i]) continue;
+      MoveWindow(g_app.botones[i], bx, 4, kBarraAnchos[i], 24, TRUE);
+      bx += kBarraAnchos[i] + 6;
+    }
+  }
   int height = rc.bottom - statusH - barH;
   if (height < 0) height = 0;
   int treeW = 270;
@@ -341,31 +350,18 @@ static LRESULT CALLBACK paneProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
   return DefSubclassProc(hwnd, msg, wParam, lParam);
 }
 
-// Barra de botones, como la del Outlook Express clasico.
-static HWND crearBarra(HWND hwnd, HINSTANCE hinst) {
-  HWND barra = CreateWindowExW(0, TOOLBARCLASSNAMEW, nullptr,
-                               WS_CHILD | WS_VISIBLE | WS_TABSTOP | TBSTYLE_FLAT | TBSTYLE_LIST |
-                                   TBSTYLE_TOOLTIPS | CCS_NODIVIDER | CCS_NORESIZE,
-                               0, 0, 0, 0, hwnd, (HMENU)IDC_TOOLBAR, hinst, nullptr);
-  if (!barra) return nullptr;
-  SendMessageW(barra, TB_BUTTONSTRUCTSIZE, (WPARAM)sizeof(TBBUTTON), 0);
-  const wchar_t* textos = L"Nuevo\0Responder\0Reenviar\0Eliminar\0Actualizar\0";
-  SendMessageW(barra, TB_ADDSTRINGW, 0, (LPARAM)textos);
-  const int ids[5] = {IDM_MAIL_NEW, IDM_MAIL_REPLY, IDM_MAIL_FORWARD, IDM_MAIL_DELETE,
-                      IDM_MAIL_REFRESH};
-  TBBUTTON botones[5];
-  ZeroMemory(botones, sizeof botones);
+// Fila de botones, como la barra del Outlook Express clasico.
+static void crearBotonera(HWND hwnd, HINSTANCE hinst) {
+  int x = 8;
   for (int i = 0; i < 5; i++) {
-    botones[i].iBitmap = I_IMAGENONE;
-    botones[i].idCommand = ids[i];
-    botones[i].fsState = TBSTATE_ENABLED;
-    botones[i].fsStyle = BTNS_BUTTON | BTNS_AUTOSIZE | BTNS_SHOWTEXT;
-    botones[i].iString = i;
+    HWND b = CreateWindowExW(0, L"BUTTON", kBarraTextos[i],
+                             WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, x, 4,
+                             kBarraAnchos[i], 24, hwnd, (HMENU)(INT_PTR)kBarraIds[i], hinst,
+                             nullptr);
+    g_app.botones[i] = b;
+    x += kBarraAnchos[i] + 6;
   }
-  SendMessageW(barra, TB_ADDBUTTONSW, (WPARAM)5, (LPARAM)botones);
-  SendMessageW(barra, TB_AUTOSIZE, 0, 0);
-  g_app.toolbar = barra;
-  return barra;
+  g_app.toolbar = g_app.botones[0];
 }
 
 void refreshFolders(int accountIndex) {
@@ -754,7 +750,7 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                           ES_AUTOVSCROLL,
                       0, 0, 100, 100, hwnd, (HMENU)IDC_EDIT_BODY, g_app.hinst, nullptr);
       g_app.body = GetDlgItem(hwnd, IDC_EDIT_BODY);
-      crearBarra(hwnd, g_app.hinst);
+      crearBotonera(hwnd, g_app.hinst);
       g_app.status = CreateStatusWindowW(WS_CHILD | WS_VISIBLE | SBARS_SIZEGRIP, L"Listo", hwnd,
                                          IDC_STATUSBAR);
       int parts[3] = {320, 470, -1};
@@ -769,8 +765,12 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
         for (HWND c : controls)
           if (c) SendMessageW(c, WM_SETFONT, (WPARAM)g_app.font, TRUE);
       }
+      for (int i = 0; i < 5; i++)
+        if (g_app.botones[i]) SendMessageW(g_app.botones[i], WM_SETFONT, (WPARAM)g_app.font, TRUE);
       for (HWND c : {g_app.toolbar, g_app.tree, g_app.list, g_app.body})
         if (c) SetWindowSubclass(c, paneProc, 1, 0);
+      for (int i = 0; i < 5; i++)
+        if (g_app.botones[i]) SetWindowSubclass(g_app.botones[i], paneProc, 1, 0);
       LVCOLUMNW col;
       ZeroMemory(&col, sizeof col);
       col.mask = LVCF_TEXT | LVCF_WIDTH;

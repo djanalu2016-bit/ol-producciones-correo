@@ -73,6 +73,7 @@ struct AppState {
   HWND list = nullptr;
   HWND body = nullptr;
   HWND toolbar = nullptr;
+  HWND botones[5] = {};
   HWND status = nullptr;
   HFONT font = nullptr;
   AppConfig cfg;

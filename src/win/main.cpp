@@ -132,16 +132,20 @@ int runSelfTestUi() {
     logLine("FALLO falta la barra de estado");
     problems++;
   }
-  if (!g_app.toolbar) {
-    logLine("FALLO falta la barra de botones");
-    problems++;
-  } else {
-    int botones = (int)SendMessageW(g_app.toolbar, TB_BUTTONCOUNT, 0, 0);
-    RECT rb;
-    GetWindowRect(g_app.toolbar, &rb);
-    logLine("barra de botones: %d botones, alto %d", botones, (int)(rb.bottom - rb.top));
-    if (botones != 5) {
-      logLine("FALLO la barra tiene %d botones y deberian ser 5", botones);
+  {
+    int conNombre = 0;
+    for (int i = 0; i < 5; i++) {
+      if (!g_app.botones[i]) continue;
+      wchar_t texto[64] = {0};
+      GetWindowTextW(g_app.botones[i], texto, 63);
+      RECT rb;
+      GetWindowRect(g_app.botones[i], &rb);
+      logLine("boton %d: '%ls' %d x %d", i, texto, (int)(rb.right - rb.left),
+              (int)(rb.bottom - rb.top));
+      if (texto[0] && rb.right > rb.left && rb.bottom > rb.top) conNombre++;
+    }
+    if (conNombre != 5) {
+      logLine("FALLO hay %d botones visibles con nombre y deberian ser 5", conNombre);
       problems++;
     }
   }
