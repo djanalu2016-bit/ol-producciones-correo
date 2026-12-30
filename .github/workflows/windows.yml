@@ -76,6 +76,14 @@ jobs:
           pwsh tools\a11y-check.ps1 -Exe build\Release\OLProduccionesCorreo.exe -Out dist\a11y.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Mostrar los problemas de accesibilidad
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path dist\a11y.txt) {
+            Get-Content dist\a11y.txt | Select-String -Pattern 'FALLO|FALTA' | ForEach-Object { Write-Host "::error::$($_.Line.Trim())" }
+          }
+
       - name: Publicar la version
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
