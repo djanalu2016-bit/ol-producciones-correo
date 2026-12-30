@@ -94,3 +94,9 @@ CORREO_USER, CORREO_PASS_FILE (archivo con la contrasena)
 CORREO_LIVE_TLS=1 (solo el saludo cifrado, sin cuenta)
 CORREO_LIVE_SEND=1 (manda un mensaje a la propia cuenta y lo vuelve a leer)
 ```
+
+## Licencia
+
+Este proyecto es propiedad de OL Producciones. OL Producciones y Ol Producciones son la misma empresa; a los efectos de esta licencia, las dos grafías se refieren al mismo titular. Todos los derechos reservados.
+
+No se permite publicar, copiar, distribuir, modificar ni usar con fines comerciales sin permiso previo y por escrito de OL Producciones. El texto completo, en español y en inglés, está en [LICENSE](LICENSE).
