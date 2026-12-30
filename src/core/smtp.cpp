@@ -1,5 +1,6 @@
 #include <cstdlib>
 #include "smtp.h"
+#include "oauth.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -109,6 +110,19 @@ bool SmtpClient::connect(std::string& err) {
 
 bool SmtpClient::auth(std::string& err) {
   if (user_.empty()) return true;
+  const std::string kOauthPrefix = "oauth2:";
+  if (password_.compare(0, kOauthPrefix.size(), kOauthPrefix) == 0) {
+    std::string token = password_.substr(kOauthPrefix.size());
+    if (!writeRaw("AUTH XOAUTH2 " + oauthXoauth2(user_, token) + "\r\n", err)) return false;
+    int codigo = 0;
+    std::string texto;
+    if (!readReply(codigo, texto, err)) return false;
+    if (codigo != 235) {
+      err = "Google no acepto el permiso de la cuenta. Hay que volver a entrar con Google.";
+      return false;
+    }
+    return true;
+  }
   if (!implicitTls_ && !startTls_) {
     err = "El servidor de salida no usa cifrado; no se manda la contrasena por una conexion abierta.";
     return false;
