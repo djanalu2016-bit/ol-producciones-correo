@@ -1053,8 +1053,8 @@ void fillDemoData() {
     s_bodyCache[cacheKey(0, "INBOX", g_app.messages[(size_t)i].uid)] = f;
   }
   fillMessageList();
+  // Al arrancar no se abre ningun mensaje: solo se llena la lista.
   g_app.current = s_bodyCache[cacheKey(0, "INBOX", g_app.messages[0].uid)];
-  showMessageBody();
   updateCounts();
   announce(L"Demostración de la ventana");
 }
