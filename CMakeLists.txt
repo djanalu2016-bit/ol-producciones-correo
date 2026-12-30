@@ -20,6 +20,7 @@ set(CORE_SOURCES
   src/core/imap.cpp
   src/core/smtp.cpp
   src/core/account.cpp
+  src/core/oauth.cpp
   src/core/service.cpp
   src/core/sha256.cpp
   src/core/manifest.cpp
