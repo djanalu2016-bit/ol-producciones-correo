@@ -19,8 +19,9 @@ instaladas a la vez sin pisarse.
 
 ## Como se maneja (teclado)
 
-- `Tab` y `Mayus+Tab`: pasa de las carpetas a la lista de mensajes y a la lectura.
-- Flechas: se mueve por la lista. `Enter`: abre el mensaje.
+- `Tab` y `Mayus+Tab`: pasa de las carpetas a la lista de mensajes.
+- Flechas: se mueve por la lista sin abrir nada. `Enter`: abre el mensaje que elijas, en su
+  propia ventana. `Esc`: cierra esa ventana.
 - `F5`: actualiza. `F6`: va a la lista de mensajes. `F1`: esta ayuda dentro del programa.
 - `Ctrl+N`: mensaje nuevo. `Ctrl+R`: responder. `Ctrl+Mayus+R`: reenviar.
 - `Ctrl+F`: buscar. `Ctrl+J`: ver y guardar adjuntos. `Supr`: eliminar.
