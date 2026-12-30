@@ -94,3 +94,11 @@ CORREO_USER, CORREO_PASS_FILE (archivo con la contrasena)
 CORREO_LIVE_TLS=1 (solo el saludo cifrado, sin cuenta)
 CORREO_LIVE_SEND=1 (manda un mensaje a la propia cuenta y lo vuelve a leer)
 ```
+
+## Licencia
+
+Este programa es propiedad de OL Producciones y se usa con la licencia única de
+OL Producciones, que está en el archivo LICENSE, en la raíz del repositorio. Al
+instalarlo, el instalador muestra esa licencia y hay que aceptarla para seguir.
+El código a la vista no autoriza a copiarlo, publicarlo, modificarlo ni
+distribuirlo.
