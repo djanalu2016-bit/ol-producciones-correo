@@ -93,7 +93,7 @@ jobs:
           Write-Output "instalador: $($exe.Name) $($exe.Length) bytes sha256 $sha"
           gh release view $tag --json tagName 2>$null | Out-Null
           if ($LASTEXITCODE -eq 0) { gh release delete $tag --yes }
-          gh release create $tag $exe.FullName dist\a11y.txt dist\captura.png --title "OL Producciones correo $v" --notes "Instalador de OL Producciones correo $v. SHA-256: $sha"
+          gh release create $tag $exe.FullName dist\a11y.txt dist\captura.png --title "Ol Producciones correo $v" --notes "Instalador de Ol Producciones correo $v. SHA-256: $sha"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Guardar resultados
