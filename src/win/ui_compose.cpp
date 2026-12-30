@@ -71,7 +71,7 @@ void doSend(ComposeState* st) {
   collectFields(st);
   if (trim(st->msg.to).empty()) {
     MessageBoxW(st->hwnd, L"Escriba la dirección del destinatario en el campo Para.",
-                L"OL Producciones", MB_ICONWARNING | MB_OK);
+                L"Ol Producciones", MB_ICONWARNING | MB_OK);
     SetFocus(st->to);
     return;
   }
@@ -111,7 +111,7 @@ void doAttach(ComposeState* st) {
   if (!GetOpenFileNameW(&ofn)) return;
   std::string data;
   if (!readFileBytes(file, data)) {
-    MessageBoxW(st->hwnd, L"No se pudo leer el archivo.", L"OL Producciones - Correo",
+    MessageBoxW(st->hwnd, L"No se pudo leer el archivo.", L"Ol Producciones - Correo",
                 MB_ICONERROR | MB_OK);
     return;
   }
@@ -238,7 +238,7 @@ void openComposeWith(const Account& acct, const OutgoingMessage& msg) {
   if (st->msg.fromName.empty()) st->msg.fromName = acct.name;
   g_compose = st;
   HWND hwnd = CreateWindowExW(
-      WS_EX_CONTROLPARENT, kComposeClass, L"OL Producciones - Mensaje nuevo",
+      WS_EX_CONTROLPARENT, kComposeClass, L"Ol Producciones - Mensaje nuevo",
       WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, 720, 560, g_app.main,
       nullptr, g_app.hinst, st);
   if (!hwnd) {

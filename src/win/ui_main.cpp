@@ -474,7 +474,7 @@ void applyJobResult(JobResult* r) {
     case JOB_FOLDERS: {
       if (!r->ok) {
         std::wstring msg = L"No se pudieron leer las carpetas.\r\n\r\n" + r->error;
-        MessageBoxW(g_app.main, msg.c_str(), L"OL Producciones", MB_ICONERROR | MB_OK);
+        MessageBoxW(g_app.main, msg.c_str(), L"Ol Producciones", MB_ICONERROR | MB_OK);
         announce(L"No se pudieron leer las carpetas.");
         break;
       }
@@ -503,7 +503,7 @@ void applyJobResult(JobResult* r) {
     case JOB_MESSAGES: {
       if (!r->ok) {
         MessageBoxW(g_app.main, (L"No se pudieron leer los mensajes.\r\n\r\n" + r->error).c_str(),
-                    L"OL Producciones", MB_ICONERROR | MB_OK);
+                    L"Ol Producciones", MB_ICONERROR | MB_OK);
         announce(L"No se pudieron leer los mensajes.");
         break;
       }
@@ -517,7 +517,7 @@ void applyJobResult(JobResult* r) {
       if (!r->ok) {
         if (vistaPrevia) break;
         MessageBoxW(g_app.main, (L"No se pudo abrir el mensaje.\r\n\r\n" + r->error).c_str(),
-                    L"OL Producciones", MB_ICONERROR | MB_OK);
+                    L"Ol Producciones", MB_ICONERROR | MB_OK);
         announce(L"No se pudo abrir el mensaje.");
         break;
       }
@@ -546,7 +546,7 @@ void applyJobResult(JobResult* r) {
     case JOB_DELETE: {
       if (!r->ok) {
         MessageBoxW(g_app.main, (L"No se pudo actualizar el mensaje.\r\n\r\n" + r->error).c_str(),
-                    L"OL Producciones", MB_ICONWARNING | MB_OK);
+                    L"Ol Producciones", MB_ICONWARNING | MB_OK);
       }
       if (r->kind == JOB_DELETE && r->ok) {
         refreshMessages();
@@ -556,31 +556,31 @@ void applyJobResult(JobResult* r) {
     }
     case JOB_SEND: {
       if (r->ok) {
-        MessageBoxW(g_app.main, L"El mensaje se envió.", L"OL Producciones - Correo",
+        MessageBoxW(g_app.main, L"El mensaje se envió.", L"Ol Producciones - Correo",
                     MB_ICONINFORMATION | MB_OK);
         announce(L"Mensaje enviado.");
       } else {
         MessageBoxW(g_app.main, (L"No se pudo enviar el mensaje.\r\n\r\n" + r->error).c_str(),
-                    L"OL Producciones", MB_ICONERROR | MB_OK);
+                    L"Ol Producciones", MB_ICONERROR | MB_OK);
         announce(L"No se pudo enviar el mensaje.");
       }
       break;
     }
     case JOB_DRAFT: {
       if (r->ok) {
-        MessageBoxW(g_app.main, L"El borrador se guardo en el servidor.", L"OL Producciones - Correo",
+        MessageBoxW(g_app.main, L"El borrador se guardo en el servidor.", L"Ol Producciones - Correo",
                     MB_ICONINFORMATION | MB_OK);
         announce(L"Borrador guardado.");
       } else {
         MessageBoxW(g_app.main, (L"No se pudo guardar el borrador.\r\n\r\n" + r->error).c_str(),
-                    L"OL Producciones", MB_ICONERROR | MB_OK);
+                    L"Ol Producciones", MB_ICONERROR | MB_OK);
       }
       break;
     }
     case JOB_SEARCH: {
       if (!r->ok) {
         MessageBoxW(g_app.main, (L"La búsqueda fallo.\r\n\r\n" + r->error).c_str(),
-                    L"OL Producciones", MB_ICONERROR | MB_OK);
+                    L"Ol Producciones", MB_ICONERROR | MB_OK);
         break;
       }
       g_app.messages = r->messages;
@@ -594,10 +594,10 @@ void applyJobResult(JobResult* r) {
     case JOB_ATTACHMENT: {
       if (r->ok) {
         std::wstring msg = L"Adjunto guardado en:\r\n" + widen(r->savedPath);
-        MessageBoxW(g_app.main, msg.c_str(), L"OL Producciones", MB_ICONINFORMATION | MB_OK);
+        MessageBoxW(g_app.main, msg.c_str(), L"Ol Producciones", MB_ICONINFORMATION | MB_OK);
       } else {
         MessageBoxW(g_app.main, (L"No se pudo guardar el adjunto.\r\n\r\n" + r->error).c_str(),
-                    L"OL Producciones", MB_ICONERROR | MB_OK);
+                    L"Ol Producciones", MB_ICONERROR | MB_OK);
       }
       break;
     }
@@ -623,7 +623,7 @@ static void handleMenu(int id) {
       break;
     case IDM_MAIL_NEW: {
       if (g_app.cfg.accounts.empty()) {
-        MessageBoxW(g_app.main, L"Primero agregue una cuenta de correo.", L"OL Producciones - Correo",
+        MessageBoxW(g_app.main, L"Primero agregue una cuenta de correo.", L"Ol Producciones - Correo",
                     MB_ICONINFORMATION | MB_OK);
         break;
       }
@@ -666,7 +666,7 @@ static void handleMenu(int id) {
     case IDM_MAIL_DELETE: {
       int idx = selectedMessageIndex();
       if (idx < 0) break;
-      if (MessageBoxW(g_app.main, L"Eliminar el mensaje seleccionado?", L"OL Producciones - Correo",
+      if (MessageBoxW(g_app.main, L"Eliminar el mensaje seleccionado?", L"Ol Producciones - Correo",
                       MB_ICONQUESTION | MB_YESNO) != IDYES)
         break;
       Job job;
@@ -937,7 +937,7 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
 
 void fillDemoData() {
   Account a = Account::newForEmail("contacto@olproducciones.com");
-  a.name = "OL Producciones";
+  a.name = "Ol Producciones";
   a.password.clear();
   g_app.cfg.accounts.clear();
   g_app.cfg.accounts.push_back(a);
@@ -960,7 +960,7 @@ void fillDemoData() {
   }
   g_app.folder = "INBOX";
   g_app.messages.clear();
-  const char* subjects[3] = {"Bienvenida a OL Producciones", "Programación de la semana",
+  const char* subjects[3] = {"Bienvenida a Ol Producciones", "Programación de la semana",
                              "Prueba con adjunto"};
   const char* senders[3] = {"Ruben Lopez", "Corazon Apasionado", "Programas"};
   for (int i = 0; i < 3; i++) {
@@ -1012,7 +1012,7 @@ bool createMainWindow(HINSTANCE hinst, int nCmdShow) {
   wc.hIcon = LoadIconW(hinst, MAKEINTRESOURCEW(IDI_APPICON));
   if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
 
-  HWND hwnd = CreateWindowExW(0, kMainClass, L"OL Producciones",
+  HWND hwnd = CreateWindowExW(0, kMainClass, L"Ol Producciones",
                               WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, 1100,
                               720, nullptr, nullptr, hinst, nullptr);
   if (!hwnd) return false;

@@ -195,7 +195,7 @@ INT_PTR CALLBACK accountsProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam) 
       }
       if (id == IDC_ACC_DELETE) {
         if (st->index >= 0 && st->index < (int)st->cfg->accounts.size()) {
-          if (MessageBoxW(dlg, L"Eliminar esta cuenta del programa?", L"OL Producciones - Correo",
+          if (MessageBoxW(dlg, L"Eliminar esta cuenta del programa?", L"Ol Producciones - Correo",
                           MB_ICONQUESTION | MB_YESNO) == IDYES) {
             st->cfg->accounts.erase(st->cfg->accounts.begin() + st->index);
             st->index = st->cfg->accounts.empty() ? -1 : 0;
@@ -288,7 +288,7 @@ INT_PTR CALLBACK searchProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam) {
           *st->folder = g_app.boxes[(size_t)sel].name;
         if (st->query->text.empty() && st->query->from.empty() && st->query->subject.empty() &&
             st->query->since.empty() && st->query->before.empty() && !st->query->unseenOnly) {
-          MessageBoxW(dlg, L"Escriba al menos un dato para buscar.", L"OL Producciones - Correo",
+          MessageBoxW(dlg, L"Escriba al menos un dato para buscar.", L"Ol Producciones - Correo",
                       MB_ICONINFORMATION | MB_OK);
           return TRUE;
         }
@@ -401,7 +401,7 @@ bool showSearchDialog(HWND parent, SearchQuery& query, std::string& folder) {
 void showAttachmentsDialog(HWND parent) {
   if (g_app.current.info.uid == 0) {
     MessageBoxW(parent, L"Primero abra un mensaje para ver sus adjuntos.",
-                L"OL Producciones", MB_ICONINFORMATION | MB_OK);
+                L"Ol Producciones", MB_ICONINFORMATION | MB_OK);
     return;
   }
   DialogBoxParamW(g_app.hinst, MAKEINTRESOURCEW(IDD_ATTACHMENTS), parent, attachmentsProc, 0);

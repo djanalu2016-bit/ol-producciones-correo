@@ -41,7 +41,7 @@ std::wstring textoDelDialogo(const std::wstring& version, const std::wstring& no
     t += L"\r\n\r\n";
   }
   if (descargada) {
-    t += L"Ya se descargó y se comprobó que es la que publicó OL Producciones.\r\n\r\n";
+    t += L"Ya se descargó y se comprobó que es la que publicó Ol Producciones.\r\n\r\n";
     t += L"Al pulsar Instalar ahora se cierra el programa, se actualiza y se vuelve a abrir solo.";
   } else {
     t += L"Todavía no se pudo descargar. Puede intentarlo más tarde con Buscar actualizaciones.";
@@ -68,7 +68,7 @@ INT_PTR CALLBACK procActualizacion(HWND dlg, UINT msg, WPARAM wParam, LPARAM lPa
         std::string err;
         if (!ejecutarInstalador(g_rutaInstalador, err)) {
           MessageBoxW(dlg, (L"No se pudo abrir el instalador.\r\n\r\n" + widen(err)).c_str(),
-                      L"OL Producciones - Correo", MB_ICONERROR | MB_OK);
+                      L"Ol Producciones - Correo", MB_ICONERROR | MB_OK);
           return TRUE;
         }
         DestroyWindow(dlg);
@@ -175,7 +175,7 @@ void aplicarResultadoActualizacion(UpdateUiResult* resultado) {
                     (L"Hay una versión nueva (" + widen(resultado->version) +
                      L"), pero no se pudo descargar.\r\n\r\n" + resultado->error)
                         .c_str(),
-                    L"OL Producciones - Correo", MB_ICONWARNING | MB_OK);
+                    L"Ol Producciones - Correo", MB_ICONWARNING | MB_OK);
       }
       break;
     case 3:
@@ -183,13 +183,13 @@ void aplicarResultadoActualizacion(UpdateUiResult* resultado) {
         MessageBoxW(g_app.main,
                     (L"No se pudo comprobar si hay una versión nueva.\r\n\r\n" + resultado->error)
                         .c_str(),
-                    L"OL Producciones - Correo", MB_ICONWARNING | MB_OK);
+                    L"Ol Producciones - Correo", MB_ICONWARNING | MB_OK);
       }
       announce(L"No se pudo comprobar si hay actualizaciones.");
       break;
     default:
       if (manual) {
-        MessageBoxW(g_app.main, L"Ya tiene la última versión.", L"OL Producciones - Correo",
+        MessageBoxW(g_app.main, L"Ya tiene la última versión.", L"Ol Producciones - Correo",
                     MB_ICONINFORMATION | MB_OK);
       }
       announce(L"El programa está al día.");

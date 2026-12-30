@@ -151,7 +151,7 @@ int runSelfTestUi() {
   }
   wchar_t title[256];
   GetWindowTextW(main, title, 256);
-  if (std::wstring(title).find(L"OL Producciones") == std::wstring::npos) {
+  if (std::wstring(title).find(L"Ol Producciones") == std::wstring::npos) {
     logLine("FALLO el titulo no lleva el nombre de la app");
     problems++;
   }

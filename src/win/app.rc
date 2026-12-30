@@ -56,7 +56,7 @@ END
 
 IDD_ACCOUNTS DIALOGEX 0, 0, 380, 300
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Cuentas de correo - OL Producciones"
+CAPTION "Cuentas de correo - Ol Producciones"
 FONT 9, "Segoe UI", 400, 0, 1
 BEGIN
     LTEXT           "&Cuenta:", -1, 8, 10, 70, 10
@@ -99,7 +99,7 @@ END
 
 IDD_SEARCH DIALOGEX 0, 0, 300, 190
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Buscar mensajes - OL Producciones"
+CAPTION "Buscar mensajes - Ol Producciones"
 FONT 9, "Segoe UI", 400, 0, 1
 BEGIN
     LTEXT           "&Texto que contiene:", -1, 8, 10, 100, 10
@@ -121,7 +121,7 @@ END
 
 IDD_ATTACHMENTS DIALOGEX 0, 0, 300, 160
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Adjuntos del mensaje - OL Producciones"
+CAPTION "Adjuntos del mensaje - Ol Producciones"
 FONT 9, "Segoe UI", 400, 0, 1
 BEGIN
     LTEXT           "Elija un adjunto y pulse Guardar como:", -1, 8, 8, 200, 10
@@ -132,20 +132,20 @@ END
 
 IDD_ABOUT DIALOGEX 0, 0, 280, 130
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Acerca de - OL Producciones"
+CAPTION "Acerca de - Ol Producciones"
 FONT 9, "Segoe UI", 400, 0, 1
 BEGIN
-    LTEXT           "OL Producciones", -1, 10, 10, 200, 12
+    LTEXT           "Ol Producciones", -1, 10, 10, 200, 12
     LTEXT           "Gestor de correo accesible para Windows.", -1, 10, 26, 250, 10
     LTEXT           "Funciona con lector de pantalla y solo con el teclado.", -1, 10, 40, 250, 10
     LTEXT           "Hecho para Ana Lucía Núñez.", -1, 10, 54, 250, 10
-    LTEXT           "Versión 1.1.3", -1, 10, 74, 200, 10
+    LTEXT           "Versión 1.1.4", -1, 10, 74, 200, 10
     DEFPUSHBUTTON   "Aceptar", IDOK, 200, 104, 70, 18
 END
 
 IDD_KEYS DIALOGEX 0, 0, 330, 210
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Teclas y ayuda - OL Producciones"
+CAPTION "Teclas y ayuda - Ol Producciones"
 FONT 9, "Segoe UI", 400, 0, 1
 BEGIN
     LTEXT           "Tab y Mayus+Tab: cambia entre carpetas, mensajes y lectura.", -1, 10, 10, 310, 10
@@ -163,7 +163,7 @@ END
 
 IDD_UPDATE DIALOGEX 0, 0, 300, 132
 STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Actualización de OL Producciones"
+CAPTION "Actualización de Ol Producciones"
 FONT 9, "Segoe UI", 400, 0, 1
 BEGIN
     LTEXT           "Hay una versión nueva del gestor de correo.", IDC_UPD_TITLE, 10, 10, 280, 10
@@ -185,13 +185,13 @@ BEGIN
     BEGIN
         BLOCK "040a04b0"
         BEGIN
-            VALUE "CompanyName", "OL Producciones"
-            VALUE "FileDescription", "OL Producciones (correo)"
-            VALUE "FileVersion", "1.1.3.0"
+            VALUE "CompanyName", "Ol Producciones"
+            VALUE "FileDescription", "Ol Producciones (correo)"
+            VALUE "FileVersion", "1.1.4.0"
             VALUE "InternalName", "OLProduccionesCorreo"
             VALUE "OriginalFilename", "OLProduccionesCorreo.exe"
-            VALUE "ProductName", "OL Producciones"
-            VALUE "ProductVersion", "1.1.3.0"
+            VALUE "ProductName", "Ol Producciones"
+            VALUE "ProductVersion", "1.1.4.0"
         END
     END
     BLOCK "VarFileInfo"

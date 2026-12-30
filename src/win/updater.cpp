@@ -71,7 +71,7 @@ bool httpsGet(const std::string& urlUtf8, size_t maxBytes, std::string& salida, 
   Direccion d;
   if (!partirDireccion(utf8ToWide(urlUtf8), d, err)) return false;
 
-  HINTERNET sesion = WinHttpOpen(L"OL Producciones correo", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+  HINTERNET sesion = WinHttpOpen(L"Ol Producciones correo", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
                                  WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
   if (!sesion) {
     err = "no se pudo iniciar la conexion de actualizaciones";
@@ -158,7 +158,7 @@ bool httpsDescargar(const std::string& urlUtf8, const std::string& destinoUtf8, 
     err = "no se pudo crear el archivo del instalador";
     return false;
   }
-  HINTERNET sesion = WinHttpOpen(L"OL Producciones correo", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+  HINTERNET sesion = WinHttpOpen(L"Ol Producciones correo", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
                                  WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
   if (!sesion) {
     fclose(f);
