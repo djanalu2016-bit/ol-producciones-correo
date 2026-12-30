@@ -4,7 +4,11 @@
 #include <windowsx.h>
 
 #include <algorithm>
+#include <cctype>
+#include <ctime>
+#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "resource.h"
@@ -23,9 +27,24 @@ static const int kNodeAccount = 0x10000;
 static const int kNodeFolder = 0x20000;
 static HWND s_bodyLabel = nullptr;
 static const int kIdBodyLabel = 2001;
+static const int kTimerPreview = 2;
+
+// Carpetas: el nombre que manda el servidor se guarda aparte del texto que se ve.
+static std::map<HTREEITEM, std::pair<int, std::string>> s_folderNodes;
+// Mensajes ya bajados, para que moverse con las flechas no golpee el servidor.
+static std::map<std::string, FullMessage> s_bodyCache;
+// Mientras se rellena la lista no se dispara la vista previa.
+static bool s_suppressPreview = false;
 
 std::wstring widen(const std::string& s) { return utf8ToWide(s); }
 std::string narrow(const std::wstring& w) { return wideToUtf8(w); }
+
+static int toolbarHeight() {
+  if (!g_app.toolbar) return 0;
+  RECT r;
+  GetWindowRect(g_app.toolbar, &r);
+  return r.bottom - r.top;
+}
 
 static void layoutChildren(HWND hwnd) {
   RECT rc;
@@ -39,19 +58,23 @@ static void layoutChildren(HWND hwnd) {
     GetClientRect(hwnd, &rc);
   }
   int width = rc.right;
-  int height = rc.bottom - statusH;
+  int barH = toolbarHeight();
+  if (g_app.toolbar) MoveWindow(g_app.toolbar, 0, 0, width, barH, TRUE);
+  int height = rc.bottom - statusH - barH;
+  if (height < 0) height = 0;
   int treeW = 270;
   if (width < 700) treeW = 200;
   int listH = (int)(height * 0.48);
   if (listH < 120) listH = 120;
-  if (g_app.tree) MoveWindow(g_app.tree, 0, 0, treeW, height, TRUE);
-  if (g_app.list) MoveWindow(g_app.list, treeW, 0, width - treeW, listH, TRUE);
+  if (g_app.tree) MoveWindow(g_app.tree, 0, barH, treeW, height, TRUE);
+  if (g_app.list) MoveWindow(g_app.list, treeW, barH, width - treeW, listH, TRUE);
   int labelH = 18;
-  if (s_bodyLabel) MoveWindow(s_bodyLabel, treeW + 4, listH + 2, width - treeW - 8, labelH, TRUE);
+  if (s_bodyLabel)
+    MoveWindow(s_bodyLabel, treeW + 4, barH + listH + 2, width - treeW - 8, labelH, TRUE);
   if (g_app.body)
-    MoveWindow(g_app.body, treeW, listH + labelH, width - treeW,
+    MoveWindow(g_app.body, treeW, barH + listH + labelH, width - treeW,
                height - listH - labelH > 0 ? height - listH - labelH : 0, TRUE);
-  if (g_app.status) MoveWindow(g_app.status, 0, height, width, statusH, TRUE);
+  if (g_app.status) MoveWindow(g_app.status, 0, rc.bottom - statusH, width, statusH, TRUE);
 }
 
 void announce(const wchar_t* text) {
@@ -70,6 +93,94 @@ void setBusy(bool busy, const wchar_t* what) {
   }
   EnableWindow(g_app.list, !busy);
   EnableWindow(g_app.tree, !busy);
+}
+
+// Nombre que se ve en el arbol para una carpeta del servidor.
+static std::wstring folderDisplayName(const std::string& raw) {
+  std::string up;
+  for (char c : raw) up.push_back((char)toupper((unsigned char)c));
+  if (up == "INBOX") return L"Bandeja de entrada";
+  if (up == "SENT" || up == "SENT ITEMS" || up == "SENT MESSAGES" || up == "SENT MAIL")
+    return L"Enviados";
+  if (up == "DRAFTS" || up == "DRAFT") return L"Borradores";
+  if (up == "TRASH" || up == "DELETED ITEMS" || up == "DELETED MESSAGES" || up == "BIN")
+    return L"Papelera";
+  if (up == "JUNK" || up == "SPAM" || up == "JUNK E-MAIL" || up == "BULK MAIL")
+    return L"Correo no deseado";
+  if (up == "ARCHIVE" || up == "ARCHIVES") return L"Archivados";
+  return widen(raw);
+}
+
+static std::string cacheKey(int accountIndex, const std::string& folder, uint32_t uid) {
+  return std::to_string(accountIndex) + "|" + folder + "|" + std::to_string(uid);
+}
+
+static void setFolder(const std::string& folder) {
+  if (g_app.folder != folder) s_bodyCache.clear();
+  g_app.folder = folder;
+}
+
+static int compararSinMayus(const std::string& a, const std::string& b) {
+  size_t n = a.size() < b.size() ? a.size() : b.size();
+  for (size_t i = 0; i < n; i++) {
+    int ca = tolower((unsigned char)a[i]);
+    int cb = tolower((unsigned char)b[i]);
+    if (ca != cb) return ca < cb ? -1 : 1;
+  }
+  if (a.size() == b.size()) return 0;
+  return a.size() < b.size() ? -1 : 1;
+}
+
+// Ordena la lista como en el Outlook Express clasico: por la columna elegida.
+static void sortMessages() {
+  int col = g_app.sortColumn;
+  bool asc = g_app.sortAscending;
+  std::stable_sort(g_app.messages.begin(), g_app.messages.end(),
+                   [col, asc](const MessageSummary& a, const MessageSummary& b) {
+                     int cmp = 0;
+                     switch (col) {
+                       case 0:
+                         cmp = compararSinMayus(a.fromName.empty() ? a.fromAddr : a.fromName,
+                                                b.fromName.empty() ? b.fromAddr : b.fromName);
+                         break;
+                       case 1:
+                         cmp = compararSinMayus(a.subject, b.subject);
+                         break;
+                       case 2:
+                         cmp = (a.date < b.date) ? -1 : (a.date > b.date ? 1 : 0);
+                         break;
+                       case 3:
+                         cmp = (a.seen == b.seen) ? 0 : (a.seen ? 1 : -1);
+                         break;
+                       default:
+                         cmp = 0;
+                         break;
+                     }
+                     if (cmp == 0) cmp = (a.uid < b.uid) ? -1 : (a.uid > b.uid ? 1 : 0);
+                     return asc ? cmp < 0 : cmp > 0;
+                   });
+}
+
+static void setSortIndicator(HWND list, int col, bool asc) {
+  HWND header = (HWND)SendMessageW(list, LVM_GETHEADER, 0, 0);
+  if (!header) return;
+  int n = Header_GetItemCount(header);
+  for (int i = 0; i < n; i++) {
+    HDITEMW item;
+    ZeroMemory(&item, sizeof item);
+    item.mask = HDI_FORMAT;
+    if (!Header_GetItem(header, i, &item)) continue;
+    item.fmt &= ~(HDF_SORTUP | HDF_SORTDOWN);
+    if (i == col) item.fmt |= (asc ? HDF_SORTUP : HDF_SORTDOWN);
+    Header_SetItem(header, i, &item);
+  }
+}
+
+static void updateRowState(int idx) {
+  if (!g_app.list || idx < 0 || idx >= (int)g_app.messages.size()) return;
+  const MessageSummary& m = g_app.messages[(size_t)idx];
+  ListView_SetItemText(g_app.list, idx, 3,
+                       const_cast<wchar_t*>(m.seen ? L"Leído" : L"Sin leer"));
 }
 
 static void updateCounts() {
@@ -112,8 +223,14 @@ static void showMessageBody() {
   NotifyWinEvent(EVENT_OBJECT_VALUECHANGE, g_app.body, OBJID_CLIENT, CHILDID_SELF);
 }
 
+static int selectedMessageIndex();
+
 static void fillMessageList() {
   if (!g_app.list) return;
+  int previo = selectedMessageIndex();
+  uint32_t keep = previo >= 0 ? g_app.messages[(size_t)previo].uid : 0;
+  sortMessages();
+  s_suppressPreview = true;
   ListView_DeleteAllItems(g_app.list);
   for (size_t i = 0; i < g_app.messages.size(); i++) {
     const MessageSummary& m = g_app.messages[i];
@@ -135,13 +252,24 @@ static void fillMessageList() {
     ListView_SetItemText(g_app.list, idx, 2, const_cast<wchar_t*>(date.c_str()));
     ListView_SetItemText(g_app.list, idx, 3, const_cast<wchar_t*>(state.c_str()));
   }
+  setSortIndicator(g_app.list, g_app.sortColumn, g_app.sortAscending);
+  int destino = -1;
+  if (keep) {
+    for (size_t i = 0; i < g_app.messages.size(); i++)
+      if (g_app.messages[i].uid == keep) {
+        destino = (int)i;
+        break;
+      }
+  }
+  if (destino < 0 && !g_app.messages.empty()) destino = 0;
+  if (destino >= 0)
+    ListView_SetItemState(g_app.list, destino, LVIS_SELECTED | LVIS_FOCUSED,
+                          LVIS_SELECTED | LVIS_FOCUSED);
+  s_suppressPreview = false;
   wchar_t msg[128];
   swprintf_s(msg, L"%d mensajes en la lista", (int)g_app.messages.size());
   announce(msg);
   updateCounts();
-  if (!g_app.messages.empty()) {
-    ListView_SetItemState(g_app.list, 0, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
-  }
 }
 
 static int selectedMessageIndex() {
@@ -149,6 +277,96 @@ static int selectedMessageIndex() {
   int idx = ListView_GetNextItem(g_app.list, -1, LVNI_SELECTED);
   if (idx < 0 || idx >= (int)g_app.messages.size()) return -1;
   return idx;
+}
+
+// Vista previa: al moverse por la lista se llena el panel de lectura sin abrir
+// el mensaje y sin marcarlo como leído.
+static void startPreview(HWND hwnd) {
+  if (!hwnd) return;
+  SetTimer(hwnd, kTimerPreview, 350, nullptr);
+}
+
+static void showPreviewNow() {
+  int idx = selectedMessageIndex();
+  if (idx < 0) return;
+  const MessageSummary& m = g_app.messages[(size_t)idx];
+  std::string key = cacheKey(g_app.accountIndex, g_app.folder, m.uid);
+  auto it = s_bodyCache.find(key);
+  if (it != s_bodyCache.end()) {
+    g_app.current = it->second;
+    showMessageBody();
+    return;
+  }
+  Job job;
+  job.kind = JOB_MESSAGE;
+  job.accountIndex = g_app.accountIndex;
+  job.folder = g_app.folder;
+  job.uid = m.uid;
+  job.markSeen = false;
+  launchJob(job);
+}
+
+// Recorrido de paneles: barra de botones, carpetas, lista y lectura.
+static void movePaneFocus(HWND desde, bool atras) {
+  HWND orden[4] = {g_app.toolbar, g_app.tree, g_app.list, g_app.body};
+  const wchar_t* nombres[4] = {L"Barra de botones", L"Carpetas", L"Lista de mensajes",
+                               L"Lectura del mensaje"};
+  int actual = -1;
+  for (int i = 0; i < 4; i++)
+    if (orden[i] && orden[i] == desde) actual = i;
+  if (actual < 0) {
+    if (g_app.tree) {
+      SetFocus(g_app.tree);
+      announce(L"Carpetas");
+    }
+    return;
+  }
+  for (int paso = 1; paso <= 4; paso++) {
+    int i = atras ? (actual - paso + 8) % 4 : (actual + paso) % 4;
+    if (!orden[i]) continue;
+    SetFocus(orden[i]);
+    announce(nombres[i]);
+    return;
+  }
+}
+
+static void nextPane() { movePaneFocus(GetFocus(), false); }
+
+static LRESULT CALLBACK paneProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam,
+                                 UINT_PTR, DWORD_PTR) {
+  if (msg == WM_KEYDOWN && wParam == VK_TAB) {
+    movePaneFocus(hwnd, (GetKeyState(VK_SHIFT) & 0x8000) != 0);
+    return 0;
+  }
+  return DefSubclassProc(hwnd, msg, wParam, lParam);
+}
+
+// Barra de botones, como la del Outlook Express clasico.
+static HWND crearBarra(HWND hwnd, HINSTANCE hinst) {
+  HWND barra = CreateWindowExW(0, TOOLBARCLASSNAMEW, nullptr,
+                               WS_CHILD | WS_VISIBLE | WS_TABSTOP | TBSTYLE_FLAT | TBSTYLE_LIST |
+                                   TBSTYLE_TOOLTIPS | CCS_NODIVIDER | CCS_NORESIZE,
+                               0, 0, 0, 0, hwnd, (HMENU)IDC_TOOLBAR, hinst, nullptr);
+  if (!barra) return nullptr;
+  SendMessageW(barra, TB_BUTTONSTRUCTSIZE, (WPARAM)sizeof(TBBUTTON), 0);
+  SendMessageW(barra, TB_SETMAXTEXTROWS, 0, 0);
+  const wchar_t* textos = L"Nuevo\0Responder\0Reenviar\0Eliminar\0Actualizar\0";
+  SendMessageW(barra, TB_ADDSTRINGW, 0, (LPARAM)textos);
+  const int ids[5] = {IDM_MAIL_NEW, IDM_MAIL_REPLY, IDM_MAIL_FORWARD, IDM_MAIL_DELETE,
+                      IDM_MAIL_REFRESH};
+  TBBUTTON botones[5];
+  ZeroMemory(botones, sizeof botones);
+  for (int i = 0; i < 5; i++) {
+    botones[i].iBitmap = I_IMAGENONE;
+    botones[i].idCommand = ids[i];
+    botones[i].fsState = TBSTATE_ENABLED;
+    botones[i].fsStyle = BTNS_BUTTON | BTNS_AUTOSIZE | BTNS_SHOWTEXT;
+    botones[i].iString = i;
+  }
+  SendMessageW(barra, TB_ADDBUTTONSW, (WPARAM)5, (LPARAM)botones);
+  SendMessageW(barra, TB_AUTOSIZE, 0, 0);
+  g_app.toolbar = barra;
+  return barra;
 }
 
 void refreshFolders(int accountIndex) {
@@ -165,6 +383,7 @@ void refreshFolders(int accountIndex) {
 void refreshMessages() {
   if (g_demoMode) return;
   if (g_app.folder.empty()) return;
+  s_bodyCache.clear();
   Job job;
   job.kind = JOB_MESSAGES;
   job.accountIndex = g_app.accountIndex;
@@ -182,12 +401,14 @@ void openSelectedMessage() {
   job.accountIndex = g_app.accountIndex;
   job.folder = g_app.folder;
   job.uid = g_app.messages[(size_t)idx].uid;
+  job.markSeen = true;
   setBusy(true, L"Abriendo el mensaje...");
   launchJob(job);
 }
 
 static void populateTree() {
   if (!g_app.tree) return;
+  s_folderNodes.clear();
   TreeView_DeleteAllItems(g_app.tree);
   for (size_t i = 0; i < g_app.cfg.accounts.size(); i++) {
     const Account& a = g_app.cfg.accounts[i];
@@ -214,11 +435,12 @@ static void addFolderNodes(HTREEITEM accountNode, int accountIndex,
     ins.hParent = accountNode;
     ins.hInsertAfter = TVI_LAST;
     ins.item.mask = TVIF_TEXT | TVIF_PARAM;
-    std::wstring name = widen(b.name);
+    std::wstring name = folderDisplayName(b.name);
     if (b.unseen) name += L" (" + std::to_wstring(b.unseen) + L" sin leer)";
     ins.item.pszText = const_cast<wchar_t*>(name.c_str());
     ins.item.lParam = kNodeFolder + (LPARAM)accountIndex;
-    SendMessageW(g_app.tree, TVM_INSERTITEMW, 0, (LPARAM)&ins);
+    HTREEITEM h = (HTREEITEM)SendMessageW(g_app.tree, TVM_INSERTITEMW, 0, (LPARAM)&ins);
+    if (h) s_folderNodes[h] = std::make_pair(accountIndex, b.name);
   }
 }
 
@@ -241,17 +463,8 @@ static void selectFolder(const std::string& name) {
   if (!h) return;
   h = (HTREEITEM)SendMessageW(g_app.tree, TVM_GETNEXTITEM, TVGN_CHILD, (LPARAM)h);
   while (h) {
-    TVITEMW item;
-    ZeroMemory(&item, sizeof item);
-    wchar_t buf[256] = {0};
-    item.mask = TVIF_TEXT;
-    item.hItem = h;
-    item.pszText = buf;
-    item.cchTextMax = 255;
-    SendMessageW(g_app.tree, TVM_GETITEMW, 0, (LPARAM)&item);
-    std::wstring text = buf;
-    std::wstring target = widen(name);
-    if (text == target || text.rfind(target + L" ", 0) == 0) {
+    auto it = s_folderNodes.find(h);
+    if (it != s_folderNodes.end() && it->second.second == name) {
       SendMessageW(g_app.tree, TVM_SELECTITEM, TVGN_CARET, (LPARAM)h);
       return;
     }
@@ -301,31 +514,34 @@ void applyJobResult(JobResult* r) {
       }
       g_app.messages = r->messages;
       fillMessageList();
+      startPreview(g_app.main);
       break;
     }
     case JOB_MESSAGE: {
+      bool vistaPrevia = !r->markSeen;
       if (!r->ok) {
+        if (vistaPrevia) break;
         MessageBoxW(g_app.main, (L"No se pudo abrir el mensaje.\r\n\r\n" + r->error).c_str(),
                     L"OL Producciones", MB_ICONERROR | MB_OK);
         announce(L"No se pudo abrir el mensaje.");
         break;
       }
+      int idx = selectedMessageIndex();
+      if (vistaPrevia && (idx < 0 || g_app.messages[(size_t)idx].uid != r->uid)) break;
+      s_bodyCache[cacheKey(g_app.accountIndex, g_app.folder, r->uid)] = r->full;
       g_app.current = r->full;
       showMessageBody();
-      // marca como leido en el servidor
-      for (auto& m : g_app.messages) {
-        if (m.uid == r->uid && !m.seen) {
-          m.seen = true;
-          Job job;
-          job.kind = JOB_SEEN;
-          job.accountIndex = g_app.accountIndex;
-          job.folder = g_app.folder;
-          job.uid = m.uid;
-          job.seenValue = true;
-          launchJob(job);
-          fillMessageList();
-          break;
-        }
+      if (vistaPrevia) break;
+      if (idx >= 0 && g_app.messages[(size_t)idx].uid == r->uid && !g_app.messages[(size_t)idx].seen) {
+        g_app.messages[(size_t)idx].seen = true;
+        updateRowState(idx);
+        Job job;
+        job.kind = JOB_SEEN;
+        job.accountIndex = g_app.accountIndex;
+        job.folder = g_app.folder;
+        job.uid = r->uid;
+        job.seenValue = true;
+        launchJob(job);
       }
       announce(L"Mensaje abierto.");
       SetFocus(g_app.body);
@@ -374,6 +590,7 @@ void applyJobResult(JobResult* r) {
       }
       g_app.messages = r->messages;
       fillMessageList();
+      startPreview(g_app.main);
       wchar_t buf[128];
       swprintf_s(buf, L"%d resultados", (int)g_app.messages.size());
       announce(buf);
@@ -490,6 +707,9 @@ static void handleMenu(int id) {
       SetFocus(g_app.tree);
       announce(L"Carpetas");
       break;
+    case IDM_VIEW_NEXT_PANE:
+      nextPane();
+      break;
     case IDM_VIEW_LIST:
       SetFocus(g_app.list);
       announce(L"Lista de mensajes");
@@ -535,6 +755,7 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                           ES_AUTOVSCROLL,
                       0, 0, 100, 100, hwnd, (HMENU)IDC_EDIT_BODY, g_app.hinst, nullptr);
       g_app.body = GetDlgItem(hwnd, IDC_EDIT_BODY);
+      crearBarra(hwnd, g_app.hinst);
       g_app.status = CreateStatusWindowW(WS_CHILD | WS_VISIBLE | SBARS_SIZEGRIP, L"Listo", hwnd,
                                          IDC_STATUSBAR);
       int parts[3] = {320, 470, -1};
@@ -549,6 +770,8 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
         for (HWND c : controls)
           if (c) SendMessageW(c, WM_SETFONT, (WPARAM)g_app.font, TRUE);
       }
+      for (HWND c : {g_app.toolbar, g_app.tree, g_app.list, g_app.body})
+        if (c) SetWindowSubclass(c, paneProc, 1, 0);
       LVCOLUMNW col;
       ZeroMemory(&col, sizeof col);
       col.mask = LVCF_TEXT | LVCF_WIDTH;
@@ -619,6 +842,11 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
         comprobarActualizacionAlArrancar();
         return 0;
       }
+      if (wParam == kTimerPreview) {
+        KillTimer(hwnd, kTimerPreview);
+        showPreviewNow();
+        return 0;
+      }
       break;
     case WM_NOTIFY: {
       NMHDR* hdr = (NMHDR*)lParam;
@@ -626,19 +854,24 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
         NMTREEVIEWW* tv = (NMTREEVIEWW*)lParam;
         LPARAM data = tv->itemNew.lParam;
         if (data >= kNodeFolder) {
-          g_app.accountIndex = (int)(data - kNodeFolder);
-          wchar_t buf[512] = {0};
-          TVITEMW item;
-          ZeroMemory(&item, sizeof item);
-          item.mask = TVIF_TEXT;
-          item.hItem = tv->itemNew.hItem;
-          item.pszText = buf;
-          item.cchTextMax = 511;
-          SendMessageW(g_app.tree, TVM_GETITEMW, 0, (LPARAM)&item);
-          std::wstring name = buf;
-          size_t paren = name.find(L" (");
-          if (paren != std::wstring::npos) name = name.substr(0, paren);
-          g_app.folder = narrow(name);
+          auto it = s_folderNodes.find(tv->itemNew.hItem);
+          if (it != s_folderNodes.end()) {
+            g_app.accountIndex = it->second.first;
+            setFolder(it->second.second);
+          } else {
+            wchar_t buf[512] = {0};
+            TVITEMW item;
+            ZeroMemory(&item, sizeof item);
+            item.mask = TVIF_TEXT;
+            item.hItem = tv->itemNew.hItem;
+            item.pszText = buf;
+            item.cchTextMax = 511;
+            SendMessageW(g_app.tree, TVM_GETITEMW, 0, (LPARAM)&item);
+            std::wstring name = buf;
+            size_t paren = name.find(L" (");
+            if (paren != std::wstring::npos) name = name.substr(0, paren);
+            setFolder(narrow(name));
+          }
           refreshMessages();
         } else if (data >= kNodeAccount) {
           g_app.accountIndex = (int)(data - kNodeAccount);
@@ -647,6 +880,33 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
         return 0;
       }
       if (hdr->idFrom == IDC_LIST_MESSAGES) {
+        if (hdr->code == LVN_ITEMCHANGED) {
+          NMLISTVIEW* nv = (NMLISTVIEW*)lParam;
+          if ((nv->uChanged & LVIF_STATE) && (nv->uNewState & LVIS_SELECTED) &&
+              !(nv->uOldState & LVIS_SELECTED) && !s_suppressPreview) {
+            startPreview(g_app.main);
+          }
+          return 0;
+        }
+        if (hdr->code == LVN_COLUMNCLICK) {
+          NMLISTVIEW* nv = (NMLISTVIEW*)lParam;
+          int col = nv->iSubItem;
+          if (col < 0 || col > 3) return 0;
+          if (col == g_app.sortColumn)
+            g_app.sortAscending = !g_app.sortAscending;
+          else {
+            g_app.sortColumn = col;
+            g_app.sortAscending = (col != 2);
+          }
+          fillMessageList();
+          startPreview(g_app.main);
+          const wchar_t* nombres[4] = {L"remitente", L"asunto", L"fecha", L"estado"};
+          wchar_t aviso[128];
+          swprintf_s(aviso, L"Ordenado por %s, %s", nombres[col],
+                     g_app.sortAscending ? L"ascendente" : L"descendente");
+          announce(aviso);
+          return 0;
+        }
         if (hdr->code == NM_DBLCLK || hdr->code == LVN_ITEMACTIVATE) {
           openSelectedMessage();
           return 0;
@@ -718,14 +978,22 @@ void fillDemoData() {
     m.toText = "contacto@olproducciones.com";
     g_app.messages.push_back(m);
   }
-  fillMessageList();
-  FullMessage full;
-  full.info = g_app.messages[0];
-  full.bodyText =
+  const char* cuerpos[3] = {
       "Hola Ana, esta es la ventana del gestor de correo.\n\n"
       "Arriba a la izquierda están las carpetas; a la derecha, la lista de mensajes, y abajo el "
-      "texto del mensaje. Se maneja con Tab, las flechas y Enter, y el lector de pantalla lee todo.";
-  g_app.current = full;
+      "texto del mensaje. Se maneja con Tab, las flechas y Enter, y el lector de pantalla lee todo.",
+      "Hola Ana: esta es la programación de la semana, con los horarios de los programas y las "
+      "repetidoras.",
+      "Hola Ana: te mando el archivo de prueba adjunto para que veas cómo se guarda."};
+  s_bodyCache.clear();
+  for (int i = 0; i < 3; i++) {
+    FullMessage f;
+    f.info = g_app.messages[(size_t)i];
+    f.bodyText = cuerpos[i];
+    s_bodyCache[cacheKey(0, "INBOX", g_app.messages[(size_t)i].uid)] = f;
+  }
+  fillMessageList();
+  g_app.current = s_bodyCache[cacheKey(0, "INBOX", g_app.messages[0].uid)];
   showMessageBody();
   updateCounts();
   announce(L"Demostración de la ventana");

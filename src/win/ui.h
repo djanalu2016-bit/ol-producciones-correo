@@ -43,6 +43,7 @@ struct Job {
   std::string folder;
   uint32_t uid = 0;
   bool seenValue = true;
+  bool markSeen = true;
   int limit = 200;
   OutgoingMessage message;
   SearchQuery query;
@@ -58,6 +59,7 @@ struct JobResult {
   std::string folder;
   uint32_t uid = 0;
   bool seenValue = true;
+  bool markSeen = true;
   std::vector<MailboxInfo> boxes;
   std::vector<MessageSummary> messages;
   FullMessage full;
@@ -70,10 +72,13 @@ struct AppState {
   HWND tree = nullptr;
   HWND list = nullptr;
   HWND body = nullptr;
+  HWND toolbar = nullptr;
   HWND status = nullptr;
   HFONT font = nullptr;
   AppConfig cfg;
   int accountIndex = 0;
+  int sortColumn = 2;
+  bool sortAscending = false;
   std::string folder;
   std::vector<MailboxInfo> boxes;
   std::vector<MessageSummary> messages;

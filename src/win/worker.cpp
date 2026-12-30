@@ -21,6 +21,7 @@ void launchJob(const Job& job) {
     r->folder = copy->folder;
     r->uid = copy->uid;
     r->seenValue = copy->seenValue;
+    r->markSeen = copy->markSeen;
     try {
       if (copy->accountIndex >= 0 && copy->accountIndex < (int)g_app.cfg.accounts.size()) {
         Account acct = g_app.cfg.accounts[(size_t)copy->accountIndex];

@@ -28,8 +28,10 @@ BEGIN
     END
     POPUP "&Ver"
     BEGIN
+        MENUITEM "Panel &siguiente\tF6",          IDM_VIEW_NEXT_PANE
+        MENUITEM SEPARATOR
         MENUITEM "&Carpetas",                    IDM_VIEW_FOLDERS
-        MENUITEM "&Mensajes\tF6",                IDM_VIEW_LIST
+        MENUITEM "&Mensajes",                    IDM_VIEW_LIST
         MENUITEM "&Lectura",                     IDM_VIEW_BODY
     END
     POPUP "A&yuda"
@@ -48,7 +50,7 @@ BEGIN
     "F",        IDM_MAIL_SEARCH,     VIRTKEY, CONTROL
     "J",        IDM_MAIL_ATTACH,     VIRTKEY, CONTROL
     VK_F5,      IDM_MAIL_REFRESH,    VIRTKEY
-    VK_F6,      IDM_VIEW_LIST,       VIRTKEY
+    VK_F6,      IDM_VIEW_NEXT_PANE,  VIRTKEY
     VK_F1,      IDM_HELP_KEYS,       VIRTKEY
 END
 
