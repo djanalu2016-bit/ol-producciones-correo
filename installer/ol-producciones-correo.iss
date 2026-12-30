@@ -14,6 +14,8 @@ AppVersion={#AppVersion}
 AppVerName={#AppVisibleName} - correo {#AppVersion}
 AppPublisher=OL Producciones
 DefaultDirName={autopf}\OL Producciones Correo
+; La licencia unica de OL Producciones se muestra y hay que aceptarla.
+LicenseFile=..\LICENSE
 DefaultGroupName=OL Producciones
 DisableProgramGroupPage=yes
 OutputDir=..\dist
