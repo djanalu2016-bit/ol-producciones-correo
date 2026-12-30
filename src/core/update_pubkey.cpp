@@ -3,14 +3,16 @@
 namespace correo {
 
 // Clave publica RSA-3072 en formato DER (SubjectPublicKeyInfo), base64.
+// Se cambio en la 1.1.3 porque la clave anterior se perdio; desde esta
+// version la actualizacion automatica vuelve a funcionar.
 const char* const kUpdatePublicKeyDerBase64 =
-    "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAwIcGYZtDJFUjwOnWyaPil+F28o+PjCh/MJTV"
-    "cNL5x/xcON7T1VhrSkXEMnFXdC6WYbeYGg6CzYFKFN0qzD3VyrPMEvXPIMxnUPUEh5JPr3l6tjXbE6Nd"
-    "rVLc/R8yTCfO7+el3klRIqotToHjFDwHwNTGk8nfMKHuYr669p0NQjtevmzmG8b91JRk8TzVmQjuiIv5"
-    "3kJ1N827UgHKYM3At3M84/4pNX9JDcOkMHr/6QN6DGnmKPFWSWkooOq9qfKM30uL2qrl63UwYTJkjtPk"
-    "P7ABo4FstopH5TSS5U56B5OfPPr+SAK5E+ZIABJxigRlE/v+YwwmpeKvLClkyfpaN/T7fTRfanoLUva8"
-    "HGQkIY6YDe52Djy6bbe8tamRJEqli1y8oTK1v+8hEdh44SyujE3FFPWMMrRoRTnBLPjyltXqlK3ueh3f"
-    "dJX1+fv0KQcAVlRPLwN7oMKtcJgH84B6L3RpTAP7cT0gpQqWTlZX2p+GsMbXghBAlXGSCmgoVyKJAgMB"
-    "AAE=";
+    "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAvVCFqULNq13bBYWUTbnII6Y6d/Q0X/CW"
+    "rvCbnCsZ7rXLmmSrwI6kbfC1gSUw1DU0G7qtWW8FSueFyKD+JBSoYaknPiCbnOMKsYGBBK+bDYoj"
+    "dOU2T53sq+u0N6gx0YJNiZGQ3VOLNHk3SsqIP/7yu7RxxSQSwxnE13/FQTqGnlNx7XmmXdvjc7hM"
+    "lDK7KJIeGT+MMMGS9ky41G55/Le6XdzMWmMmL6mACF8Ix9o1HDlvrpJgnJrvNEUJJvvGmCVfEEHP"
+    "lfxA/t/vgkIpUR9ZqWdi1xDugaKBiYxnX/UuEn8+QuH3g0FGucY1QQv28/1jI9pmwFW47QI1bU/b"
+    "pqgpnCUXpbt7NtxV2KqrMhJvXLBmgdsD5c1TTXHH5alqKCERhY2zwD/E1aTRK6OXynf+QDO2AO+u"
+    "z/nVdxtUZM84HOON1Zvw6UcqDPJBi7YPPotwEf2U+ssZ3b/UCMDBC8ez0zkZH12gxc6SJgv6X68/"
+    "zPh+55hPmSK8OC40Y4hEomG3AgMBAAE=";
 
 }  // namespace correo
