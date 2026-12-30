@@ -17,6 +17,9 @@ jobs:
 
       - name: Configurar CMake
         shell: pwsh
+        env:
+          CORREO_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          CORREO_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           $g = (cmake --help | Select-String -Pattern 'Visual Studio 1[0-9] 20\d\d' -AllMatches).Matches |
                ForEach-Object { $_.Value } | Sort-Object -Descending | Select-Object -First 1
@@ -25,6 +28,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Compilar
+        env:
+          CORREO_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          CORREO_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: cmake --build build --config Release --parallel
 
       - name: Pruebas automaticas
