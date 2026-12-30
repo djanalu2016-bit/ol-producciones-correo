@@ -37,11 +37,11 @@ std::wstring widen(const std::string& s) { return utf8ToWide(s); }
 std::string narrow(const std::wstring& w) { return wideToUtf8(w); }
 
 static const int kBarraAlto = 32;
-static const int kBarraIds[5] = {IDM_MAIL_NEW, IDM_MAIL_REPLY, IDM_MAIL_FORWARD, IDM_MAIL_DELETE,
-                                 IDM_MAIL_REFRESH};
-static const wchar_t* kBarraTextos[5] = {L"Nuevo", L"Responder", L"Reenviar", L"Eliminar",
+static const int kBarraIds[6] = {IDM_MAIL_OPEN, IDM_MAIL_NEW, IDM_MAIL_REPLY, IDM_MAIL_FORWARD,
+                                 IDM_MAIL_DELETE, IDM_MAIL_REFRESH};
+static const wchar_t* kBarraTextos[6] = {L"Abrir", L"Nuevo", L"Responder", L"Reenviar", L"Eliminar",
                                          L"Actualizar"};
-static const int kBarraAnchos[5] = {80, 100, 90, 90, 100};
+static const int kBarraAnchos[6] = {70, 80, 100, 90, 90, 100};
 
 static int toolbarHeight() { return g_app.toolbar ? kBarraAlto : 0; }
 
@@ -60,7 +60,7 @@ static void layoutChildren(HWND hwnd) {
   int barH = toolbarHeight();
   if (barH > 0) {
     int bx = 8;
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 6; i++) {
       if (!g_app.botones[i]) continue;
       MoveWindow(g_app.botones[i], bx, 4, kBarraAnchos[i], 24, TRUE);
       bx += kBarraAnchos[i] + 6;
@@ -397,7 +397,7 @@ static LRESULT CALLBACK paneProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
 // Fila de botones, como la barra del Outlook Express clasico.
 static void crearBotonera(HWND hwnd, HINSTANCE hinst) {
   int x = 8;
-  for (int i = 0; i < 5; i++) {
+  for (int i = 0; i < 6; i++) {
     HWND b = CreateWindowExW(0, L"BUTTON", kBarraTextos[i],
                              WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON, x, 4,
                              kBarraAnchos[i], 24, hwnd, (HMENU)(INT_PTR)kBarraIds[i], hinst,
@@ -744,6 +744,9 @@ static void handleMenu(int id) {
       SetFocus(g_app.tree);
       announce(L"Carpetas");
       break;
+    case IDM_MAIL_OPEN:
+      openSelectedMessage();
+      break;
     case IDM_VIEW_NEXT_PANE:
       nextPane();
       break;
@@ -806,11 +809,11 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
         for (HWND c : controls)
           if (c) SendMessageW(c, WM_SETFONT, (WPARAM)g_app.font, TRUE);
       }
-      for (int i = 0; i < 5; i++)
+      for (int i = 0; i < 6; i++)
         if (g_app.botones[i]) SendMessageW(g_app.botones[i], WM_SETFONT, (WPARAM)g_app.font, TRUE);
       for (HWND c : {g_app.toolbar, g_app.tree, g_app.list, g_app.body})
         if (c) SetWindowSubclass(c, paneProc, 1, 0);
-      for (int i = 0; i < 5; i++)
+      for (int i = 0; i < 6; i++)
         if (g_app.botones[i]) SetWindowSubclass(g_app.botones[i], paneProc, 1, 0);
       LVCOLUMNW col;
       ZeroMemory(&col, sizeof col);
