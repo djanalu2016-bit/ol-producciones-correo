@@ -168,6 +168,16 @@ function RevisarCuentas {
   if ($estadoOk) { $lineas.Add("OK el estado cambia y queda como texto alcanzable") }
   else { $lineas.Add("FALLO el estado no cambio al escribir la direccion"); $problemas++ }
 
+  # El boton para entrar con Google tiene que existir, tener nombre y alcanzarse.
+  $google = $false
+  foreach ($el in $all2) {
+    if ($el.Current.ControlType.ProgrammaticName -like '*Button' -and $el.Current.Name -like '*Google*') {
+      $google = $true
+      $lineas.Add("OK el boton de entrar con Google existe y tiene nombre: '$($el.Current.Name)'")
+    }
+  }
+  if (-not $google) { $lineas.Add("FALTA el boton de entrar con Google"); $problemas++ }
+
   Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
   return @{ lineas = $lineas; problemas = $problemas }
 }
