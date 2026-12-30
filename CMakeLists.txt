@@ -100,3 +100,14 @@ endif()
 
 enable_testing()
 add_test(NAME correo_tests COMMAND correo_tests)
+
+# Interfaz alternativa con wxWidgets. Se elige con -DCORREO_UI=wx y por ahora
+# solo arma la ventana: el nucleo de correo es el mismo de siempre.
+set(CORREO_UI "win32" CACHE STRING "Interfaz: win32 o wx")
+if(WIN32 AND CORREO_UI STREQUAL "wx")
+  find_package(wxWidgets REQUIRED COMPONENTS core base)
+  include(${wxWidgets_USE_FILE})
+  add_executable(correo_ol_wx WIN32 src/wx/app_wx.cpp)
+  target_link_libraries(correo_ol_wx PRIVATE correo_core ${wxWidgets_LIBRARIES})
+  set_target_properties(correo_ol_wx PROPERTIES OUTPUT_NAME "OLProduccionesCorreoWx")
+endif()

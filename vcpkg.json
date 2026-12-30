@@ -1,0 +1,7 @@
+{
+  "name": "ol-producciones-correo",
+  "version": "0.1.0",
+  "dependencies": [
+    "wxwidgets"
+  ]
+}
