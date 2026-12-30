@@ -21,10 +21,15 @@ jobs:
         run: vcpkg install --triplet x64-windows
 
       - name: Configurar CMake
-        run: >
-          cmake -S . -B build-wx -G "Visual Studio 17 2022" -A x64
-          -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake
-          -DCORREO_UI=wx
+        shell: pwsh
+        run: |
+          $g = (cmake --help | Select-String -Pattern 'Visual Studio 1[0-9] 20\d\d' -AllMatches).Matches |
+          ForEach-Object { $_.Value } | Sort-Object -Descending | Select-Object -First 1
+          Write-Output "Generador de Visual Studio: $g"
+          $args = @('-S','.','-B','build-wx','-A','x64',
+            '-DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake','-DCORREO_UI=wx')
+          if ($g) { cmake @args -G $g } else { cmake @args }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Compilar la ventana con wxWidgets
         run: cmake --build build-wx --config Release --parallel
