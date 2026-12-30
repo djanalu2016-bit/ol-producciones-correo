@@ -5,6 +5,7 @@ param(
 )
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
+Add-Type -AssemblyName System.Windows.Forms
 
 function RevisarProceso {
   param([string]$Argumentos, [string]$Etiqueta, [string[]]$NombresEsperados, [string[]]$TextosEsperados)
@@ -171,6 +172,123 @@ function RevisarCuentas {
   return @{ lineas = $lineas; problemas = $problemas }
 }
 
+
+function RevisarVistaPrevia {
+  # Ventana principal en modo demostracion: barra de botones, carpetas en
+  # espanol y vista previa al moverse por la lista.
+  $proc = Start-Process -FilePath $Exe -ArgumentList @("--demo-ui") -PassThru
+  Start-Sleep -Seconds $WaitSeconds
+
+  $lineas = New-Object System.Collections.Generic.List[string]
+  $problemas = 0
+  $root = [System.Windows.Automation.AutomationElement]::RootElement
+  $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $proc.Id)
+  $win = $null
+  for ($i = 0; $i -lt 20; $i++) {
+    Start-Sleep -Milliseconds 500
+    $ventanas = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)
+    if ($ventanas -and $ventanas.Count -gt 0) { $win = $ventanas[0]; break }
+  }
+  if (-not $win) {
+    $lineas.Add("FALLO [vista previa] no se encontro la ventana")
+    Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+    return @{ lineas = $lineas; problemas = 1 }
+  }
+
+  $lineas.Add("== vista previa y barra de botones")
+
+  $todos = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+  $nombres = @{}
+  foreach ($el in $todos) { $n = $el.Current.Name; if ($n) { $nombres[$n] = $true } }
+
+  foreach ($b in @('Nuevo', 'Responder', 'Reenviar', 'Eliminar', 'Actualizar')) {
+    if ($nombres.ContainsKey($b)) { $lineas.Add("OK el boton '$b' existe y tiene nombre") }
+    else { $lineas.Add("FALTA el boton '$b' de la barra"); $problemas++ }
+  }
+
+  $bandeja = $false
+  foreach ($n in $nombres.Keys) { if ($n -like 'Bandeja de entrada*') { $bandeja = $true } }
+  if ($bandeja) { $lineas.Add("OK la carpeta de entrada se muestra en espanol") }
+  else { $lineas.Add("FALLO la carpeta de entrada no aparece como 'Bandeja de entrada'"); $problemas++ }
+
+  # panel de lectura antes de moverse
+  $lectura = $null
+  foreach ($el in $todos) {
+    if ($el.Current.ControlType.ProgrammaticName -like '*Edit' -and $el.Current.Name -like '*Lectura del mensaje*') { $lectura = $el }
+  }
+  if (-not $lectura) {
+    $lineas.Add("FALLO no se encontro el panel de lectura")
+    Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+    return @{ lineas = $lineas; problemas = ($problemas + 1) }
+  }
+  $antes = $lectura.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
+
+  # moverse a otro mensaje de la lista (equivale a bajar con la flecha)
+  $items = @()
+  foreach ($el in $todos) {
+    if ($el.Current.ControlType.ProgrammaticName -like '*DataItem') { $items += $el }
+  }
+  if ($items.Count -lt 2) {
+    $lineas.Add("FALLO la lista no tiene mensajes para probar la vista previa")
+    $problemas++
+  } else {
+    $objetivo = $items[$items.Count - 1]
+    $objetivo.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Start-Sleep -Milliseconds 2500
+    $todos2 = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    $despues = ""
+    foreach ($el in $todos2) {
+      if ($el.Current.ControlType.ProgrammaticName -like '*Edit' -and $el.Current.Name -like '*Lectura del mensaje*') {
+        $despues = $el.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
+      }
+    }
+    if ($despues -and $despues -ne $antes) {
+      $lineas.Add("OK al moverse por la lista cambia el panel de lectura sin abrir el mensaje")
+      $corto = $despues.Substring(0, [Math]::Min(90, $despues.Length)) -replace "`r`n", ' / '
+      $lineas.Add("  lectura: '$corto'")
+    } else {
+      $lineas.Add("FALLO el panel de lectura no cambio al moverse por la lista")
+      $problemas++
+    }
+
+    # y el mensaje no leido tiene que seguir sin leer
+    $estado = ""
+    foreach ($el in $objetivo.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+      $n = $el.Current.Name
+      if ($n -like '*Sin leer*' -or $n -like '*Le*do*') { $estado = $n }
+    }
+    if ($estado -like '*Sin leer*') {
+      $lineas.Add("OK moverse por la lista no marca el mensaje como leido")
+    } elseif ($estado) {
+      $lineas.Add("AVISO el mensaje quedo como '$estado' solo con mirarlo")
+    } else {
+      $lineas.Add("AVISO no se pudo leer el estado del mensaje seleccionado")
+    }
+  }
+
+  # F6 y Tab: informativo, depende de que Windows le de el foco a la ventana
+  try {
+    $arbol = $null
+    foreach ($el in $todos) {
+      if ($el.Current.ControlType.ProgrammaticName -like '*Tree') { $arbol = $el; break }
+    }
+    if ($arbol) {
+      $arbol.SetFocus()
+      Start-Sleep -Milliseconds 400
+      [System.Windows.Forms.SendKeys]::SendWait("{F6}")
+      Start-Sleep -Milliseconds 800
+      $foco = [System.Windows.Automation.AutomationElement]::FocusedElement
+      $tipo = $foco.Current.ControlType.ProgrammaticName -replace 'ControlType\.', ''
+      $lineas.Add("AVISO despues de F6 el foco esta en: $tipo '$($foco.Current.Name)'")
+    }
+  } catch {
+    $lineas.Add("AVISO no se pudo probar F6: $($_.Exception.Message)")
+  }
+
+  Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+  return @{ lineas = $lineas; problemas = $problemas }
+}
+
 $lineas = New-Object System.Collections.Generic.List[string]
 $problemas = 0
 
@@ -183,6 +301,10 @@ $dialogo = RevisarProceso -Argumentos "--demo-ui --update-dialog-test" -Etiqueta
   -NombresEsperados @('Instalar ahora', 'Más tarde') -TextosEsperados @('Versión nueva', 'Instalar ahora')
 foreach ($l in $dialogo.lineas) { $lineas.Add($l) }
 $problemas += $dialogo.problemas
+
+$vista = RevisarVistaPrevia
+foreach ($l in $vista.lineas) { $lineas.Add($l) }
+$problemas += $vista.problemas
 
 $cuentas = RevisarCuentas
 foreach ($l in $cuentas.lineas) { $lineas.Add($l) }
