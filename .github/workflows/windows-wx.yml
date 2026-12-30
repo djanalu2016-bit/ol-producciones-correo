@@ -1,0 +1,36 @@
+name: windows-wx
+
+on:
+  push:
+    branches: [wxwidgets]
+  workflow_dispatch:
+
+jobs:
+  compilar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Guardar wxWidgets entre corridas
+        uses: actions/cache@v4
+        with:
+          path: C:\vcpkg\installed
+          key: vcpkg-wx-${{ hashFiles('vcpkg.json') }}
+
+      - name: Instalar wxWidgets
+        run: vcpkg install --triplet x64-windows
+
+      - name: Configurar CMake
+        run: >
+          cmake -S . -B build-wx -G "Visual Studio 17 2022" -A x64
+          -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake
+          -DCORREO_UI=wx
+
+      - name: Compilar la ventana con wxWidgets
+        run: cmake --build build-wx --config Release --parallel
+
+      - name: Guardar el ejecutable
+        uses: actions/upload-artifact@v4
+        with:
+          name: correo-wx
+          path: build-wx/Release/*.exe
