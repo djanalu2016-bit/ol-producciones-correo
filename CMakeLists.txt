@@ -85,6 +85,7 @@ if(WIN32)
     src/win/worker.cpp
     src/win/ui_update.cpp
     src/win/updater.cpp
+    src/win/oauth_win.cpp
     src/win/app.rc
   )
   set_target_properties(correo_ol PROPERTIES OUTPUT_NAME "OLProduccionesCorreo")
