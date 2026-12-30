@@ -30,6 +30,9 @@ class MailService {
 
  private:
   bool connectAndLogin(ImapClient& imap, FolderSet& folders, std::string& err);
+  // Lo que se manda como secreto al servidor: la contrasena, o el permiso de
+  // Google con el prefijo "oauth2:" cuando la cuenta entra con Google.
+  std::string authSecret() const;
 
   Account account_;
 };
