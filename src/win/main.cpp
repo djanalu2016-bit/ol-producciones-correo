@@ -132,6 +132,19 @@ int runSelfTestUi() {
     logLine("FALLO falta la barra de estado");
     problems++;
   }
+  if (!g_app.toolbar) {
+    logLine("FALLO falta la barra de botones");
+    problems++;
+  } else {
+    int botones = (int)SendMessageW(g_app.toolbar, TB_BUTTONCOUNT, 0, 0);
+    RECT rb;
+    GetWindowRect(g_app.toolbar, &rb);
+    logLine("barra de botones: %d botones, alto %d", botones, (int)(rb.bottom - rb.top));
+    if (botones != 5) {
+      logLine("FALLO la barra tiene %d botones y deberian ser 5", botones);
+      problems++;
+    }
+  }
   wchar_t title[256];
   GetWindowTextW(main, title, 256);
   if (std::wstring(title).find(L"OL Producciones") == std::wstring::npos) {

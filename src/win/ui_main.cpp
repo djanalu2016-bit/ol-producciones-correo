@@ -349,7 +349,6 @@ static HWND crearBarra(HWND hwnd, HINSTANCE hinst) {
                                0, 0, 0, 0, hwnd, (HMENU)IDC_TOOLBAR, hinst, nullptr);
   if (!barra) return nullptr;
   SendMessageW(barra, TB_BUTTONSTRUCTSIZE, (WPARAM)sizeof(TBBUTTON), 0);
-  SendMessageW(barra, TB_SETMAXTEXTROWS, 0, 0);
   const wchar_t* textos = L"Nuevo\0Responder\0Reenviar\0Eliminar\0Actualizar\0";
   SendMessageW(barra, TB_ADDSTRINGW, 0, (LPARAM)textos);
   const int ids[5] = {IDM_MAIL_NEW, IDM_MAIL_REPLY, IDM_MAIL_FORWARD, IDM_MAIL_DELETE,
