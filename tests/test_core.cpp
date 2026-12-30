@@ -3,6 +3,7 @@
 #include "account.h"
 #include "imap.h"
 #include "message.h"
+#include "oauth.h"
 #include "test_framework.h"
 #include "util.h"
 
@@ -153,4 +154,62 @@ TEST(cuentas_por_defecto) {
   std::string prot = protectSecret("clave secreta \xC3\xB1");
   CHECK(prot != "clave secreta \xC3\xB1");
   CHECK_STR(unprotectSecret(prot), "clave secreta \xC3\xB1");
+}
+
+TEST(google_pkce) {
+  // Ejemplo oficial del RFC 7636, para comprobar que el calculo es el correcto.
+  std::string ver = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+  CHECK_STR(oauthPkceChallenge(ver), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+  std::string generado = oauthPkceVerifier();
+  CHECK(generado.size() >= 43);
+  CHECK(generado.size() <= 128);
+  CHECK(generado.find('+') == std::string::npos);
+  CHECK(generado.find('/') == std::string::npos);
+  CHECK(generado.find('=') == std::string::npos);
+}
+
+TEST(google_direccion_de_entrada) {
+  std::string url = oauthAuthUrl("abc.apps.googleusercontent.com", "http://127.0.0.1:51234/",
+                                 "DESAFIO", "estado1");
+  CHECK(url.find("client_id=abc.apps.googleusercontent.com") != std::string::npos);
+  CHECK(url.find("redirect_uri=http%3A%2F%2F127.0.0.1%3A51234%2F") != std::string::npos);
+  CHECK(url.find("scope=https%3A%2F%2Fmail.google.com%2F") != std::string::npos);
+  CHECK(url.find("code_challenge_method=S256") != std::string::npos);
+  CHECK(url.find("access_type=offline") != std::string::npos);
+  CHECK(url.find("state=estado1") != std::string::npos);
+}
+
+TEST(google_respuesta_del_navegador) {
+  std::string code, state, error;
+  CHECK(oauthParseRedirect("code=4%2Fabc&state=estado1", code, state, error));
+  CHECK_STR(code, "4/abc");
+  CHECK_STR(state, "estado1");
+  CHECK(error.empty());
+  std::string code2, state2, error2;
+  CHECK(oauthParseRedirect("error=access_denied", code2, state2, error2));
+  CHECK_STR(error2, "access_denied");
+  CHECK(code2.empty());
+}
+
+TEST(google_permisos) {
+  std::string json =
+      "{\"access_token\":\"ya29.abc\",\"expires_in\":3599,\"refresh_token\":\"1//xyz\","
+      "\"token_type\":\"Bearer\",\"scope\":\"https://mail.google.com/\"}";
+  OAuthTokens tok;
+  std::string err;
+  CHECK(oauthParseTokens(json, tok, err));
+  CHECK_STR(tok.accessToken, "ya29.abc");
+  CHECK_STR(tok.refreshToken, "1//xyz");
+  CHECK(tok.expiresAt > (long long)time(nullptr));
+  OAuthTokens malo;
+  std::string err2;
+  CHECK(!oauthParseTokens("{\"error\":\"invalid_grant\"}", malo, err2));
+  CHECK_STR(err2, "invalid_grant");
+}
+
+TEST(google_xoauth2) {
+  std::string b64 = oauthXoauth2("contacto@olproducciones.com", "ya29.abc");
+  std::string plano;
+  CHECK(base64Decode(b64, plano));
+  CHECK_STR(plano, "user=contacto@olproducciones.com\x01auth=Bearer ya29.abc\x01\x01");
 }
