@@ -76,6 +76,18 @@ jobs:
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\ol-producciones-correo.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Comprobar la credencial de Google
+        shell: pwsh
+        env:
+          ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          SECRETO: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:ID) -or [string]::IsNullOrWhiteSpace($env:SECRETO)) {
+            Write-Host "::warning::Falta la credencial de Google: el boton va a avisar que no esta configurado."
+          } else {
+            Write-Host "Credencial de Google presente."
+          }
+
       - name: Comprobar la accesibilidad (UI Automation)
         shell: pwsh
         run: |
