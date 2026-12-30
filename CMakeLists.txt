@@ -89,6 +89,14 @@ if(WIN32)
     src/win/app.rc
   )
   set_target_properties(correo_ol PROPERTIES OUTPUT_NAME "OLProduccionesCorreo")
+  # Datos del cliente de Google para el boton "Entrar con Google". Se toman del
+  # entorno al compilar (en GitHub vienen de los secretos del repositorio) y
+  # quedan dentro del ejecutable; nunca en el codigo ni en un archivo del repo.
+  if(DEFINED ENV{CORREO_GOOGLE_CLIENT_ID} AND DEFINED ENV{CORREO_GOOGLE_CLIENT_SECRET})
+    target_compile_definitions(correo_ol PRIVATE
+      "CORREO_GOOGLE_CLIENT_ID=\"$ENV{CORREO_GOOGLE_CLIENT_ID}\""
+      "CORREO_GOOGLE_CLIENT_SECRET=\"$ENV{CORREO_GOOGLE_CLIENT_SECRET}\"")
+  endif()
   # El manifiesto va dentro de app.rc; que el enlazador no agregue otro.
   if(MSVC)
     target_link_options(correo_ol PRIVATE "/MANIFEST:NO")
