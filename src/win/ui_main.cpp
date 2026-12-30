@@ -434,12 +434,35 @@ void refreshMessages() {
 
 void openSelectedMessage() {
   int idx = selectedMessageIndex();
-  if (idx < 0) return;
+  if (idx < 0) {
+    announce(L"No hay ningún mensaje elegido en la lista.");
+    return;
+  }
+  const MessageSummary& m = g_app.messages[(size_t)idx];
+  // Si el cuerpo ya se bajo antes, se abre al instante y no se vuelve al servidor.
+  std::string key = cacheKey(g_app.accountIndex, g_app.folder, m.uid);
+  auto it = s_bodyCache.find(key);
+  if (it != s_bodyCache.end()) {
+    g_app.current = it->second;
+    showMessageBody();
+    if (!m.seen) {
+      g_app.messages[(size_t)idx].seen = true;
+      updateRowState(idx);
+      Job visto;
+      visto.kind = JOB_SEEN;
+      visto.accountIndex = g_app.accountIndex;
+      visto.folder = g_app.folder;
+      visto.uid = m.uid;
+      visto.seenValue = true;
+      launchJob(visto);
+    }
+    return;
+  }
   Job job;
   job.kind = JOB_MESSAGE;
   job.accountIndex = g_app.accountIndex;
   job.folder = g_app.folder;
-  job.uid = g_app.messages[(size_t)idx].uid;
+  job.uid = m.uid;
   job.markSeen = true;
   setBusy(true, L"Abriendo el mensaje...");
   launchJob(job);
