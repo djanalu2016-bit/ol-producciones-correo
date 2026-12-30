@@ -280,9 +280,12 @@ function RevisarApertura {
   try {
     $objetivo.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
     Start-Sleep -Milliseconds 1500
-    $abiertas = VentanasDelProceso -Raiz $root -Cond $cond
+    $hayMensaje = $false
+    foreach ($v in (VentanasDelProceso -Raiz $root -Cond $cond)) {
+      if ($v.Current.Name -like 'Mensaje*') { $hayMensaje = $true }
+    }
     $panelDespues = LeerPanelLectura -Ventana $win
-    if ($abiertas.Count -eq 1 -and -not $panelDespues) {
+    if (-not $hayMensaje -and -not $panelDespues) {
       $lineas.Add("OK moverse por la lista no abre el mensaje ni lee el cuerpo")
     } else {
       $lineas.Add("FALLO al moverse por la lista se abrio o se leyo el mensaje solo")
