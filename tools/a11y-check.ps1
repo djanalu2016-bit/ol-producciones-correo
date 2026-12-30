@@ -198,8 +198,14 @@ function LeerPanelLectura {
 }
 
 function VentanasDelProceso {
+  # Busca todas las ventanas del proceso, cuelguen de donde cuelguen.
   param($Raiz, $Cond)
-  return @($Raiz.FindAll([System.Windows.Automation.TreeScope]::Children, $Cond))
+  $todas = $Raiz.FindAll([System.Windows.Automation.TreeScope]::Descendants, $Cond)
+  $ventanas = @()
+  foreach ($el in $todas) {
+    if ($el.Current.ControlType.ProgrammaticName -like '*Window*') { $ventanas += $el }
+  }
+  return $ventanas
 }
 
 function TextoDeVentana {
