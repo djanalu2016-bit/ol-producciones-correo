@@ -1,22 +1,24 @@
-; Instalador de OL Producciones, gestor de correo (Windows)
+; Instalador de Ol Producciones, gestor de correo (Windows)
 ; Se compila con Inno Setup 6: ISCC.exe installer\ol-producciones-correo.iss
 
-#define AppVisibleName "OL Producciones"
-#define AppVersion "1.1.3"
+#define AppVisibleName "Ol Producciones"
+#define AppVersion "1.1.4"
 #define ExeName "OLProduccionesCorreo.exe"
 #define BuildDir "..\build\Release"
 
 [Setup]
-; Página de licencia de OL Producciones: se muestra y hay que aceptarla para instalar.
+; Página de licencia de Ol Producciones: se muestra y hay que aceptarla para instalar.
 LicenseFile=..\LICENSE
-; Identificador propio: no choca con la app de radios, que tambien se llama OL Producciones.
+; Identificador propio: no choca con la app de radios, que tambien se llama Ol Producciones.
 AppId={{6F1B7C42-93AE-4D57-8B0E-2A5D7C93E1B4}
 AppName={#AppVisibleName}
 AppVersion={#AppVersion}
 AppVerName={#AppVisibleName} - correo {#AppVersion}
-AppPublisher=OL Producciones
-DefaultDirName={autopf}\OL Producciones Correo
-DefaultGroupName=OL Producciones
+AppPublisher=Ol Producciones
+DefaultDirName={autopf}\Ol Producciones Correo
+; La carpeta cambia de nombre: no se reusa la anterior, se limpia abajo.
+UsePreviousAppDir=no
+DefaultGroupName=Ol Producciones
 DisableProgramGroupPage=yes
 OutputDir=..\dist
 OutputBaseFilename=OLProduccionesCorreo-Setup-{#AppVersion}
@@ -45,10 +47,18 @@ Source: "..\LICENSE"; DestDir: "{app}"; DestName: "licencia.txt"; Flags: ignorev
 Source: "{#BuildDir}\{#ExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; DestName: "LEAME.md"; Flags: ignoreversion
 
+[InstallDelete]
+; La version anterior se instalaba en "OL Producciones Correo". Se borra para que
+; no queden dos programas instalados ni el actualizador se confunda.
+Type: filesandordirs; Name: "{autopf}\OL Producciones Correo"
+Type: files; Name: "{commonprograms}\OL Producciones\OL Producciones (correo).lnk"
+Type: files; Name: "{commonprograms}\OL Producciones\Desinstalar OL Producciones (correo).lnk"
+Type: files; Name: "{autodesktop}\OL Producciones (correo).lnk"
+
 [Icons]
-Name: "{group}\OL Producciones (correo)"; Filename: "{app}\{#ExeName}"
-Name: "{group}\Desinstalar OL Producciones (correo)"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\OL Producciones (correo)"; Filename: "{app}\{#ExeName}"; Tasks: desktopicon
+Name: "{group}\Ol Producciones (correo)"; Filename: "{app}\{#ExeName}"
+Name: "{group}\Desinstalar Ol Producciones (correo)"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Ol Producciones (correo)"; Filename: "{app}\{#ExeName}"; Tasks: desktopicon
 
 [Run]
 ; Instalacion normal: el asistente ofrece abrir el programa al terminar.
