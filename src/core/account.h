@@ -18,6 +18,13 @@ struct Account {
   bool smtpStartTls = false;
   std::string user;
   std::string password;
+  // Entrada con la cuenta de Google en vez de contrasena.
+  bool useOAuth = false;
+  // Permiso de larga duracion, guardado cifrado con la proteccion de Windows.
+  std::string oauthRefreshToken;
+  // Permiso de corta duracion ya obtenido. No se guarda en el archivo.
+  std::string oauthAccessToken;
+  long long oauthExpiresAt = 0;
   std::string sentFolder = "Sent";
   std::string draftsFolder = "Drafts";
   std::string trashFolder = "Trash";
