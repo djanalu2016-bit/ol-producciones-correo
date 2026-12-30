@@ -2,7 +2,7 @@
 ; Se compila con Inno Setup 6: ISCC.exe installer\ol-producciones-correo.iss
 
 #define AppVisibleName "Ol Producciones"
-#define AppVersion "1.1.4"
+#define AppVersion "1.1.5"
 #define ExeName "OLProduccionesCorreo.exe"
 #define BuildDir "..\build\Release"
 
@@ -18,6 +18,8 @@ AppPublisher=Ol Producciones
 DefaultDirName={autopf}\Ol Producciones Correo
 ; La carpeta cambia de nombre: no se reusa la anterior, se limpia abajo.
 UsePreviousAppDir=no
+; El grupo del menu Inicio tambien cambia de nombre.
+UsePreviousGroup=no
 DefaultGroupName=Ol Producciones
 DisableProgramGroupPage=yes
 OutputDir=..\dist
