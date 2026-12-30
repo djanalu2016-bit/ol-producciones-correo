@@ -25,9 +25,6 @@ bool g_demoMode = false;
 static const wchar_t* kMainClass = L"OLProduccionesCorreoMain";
 static const int kNodeAccount = 0x10000;
 static const int kNodeFolder = 0x20000;
-static HWND s_bodyLabel = nullptr;
-static const int kIdBodyLabel = 2001;
-static const int kTimerPreview = 2;
 
 // Carpetas: el nombre que manda el servidor se guarda aparte del texto que se ve.
 static std::map<HTREEITEM, std::pair<int, std::string>> s_folderNodes;
@@ -73,16 +70,11 @@ static void layoutChildren(HWND hwnd) {
   if (height < 0) height = 0;
   int treeW = 270;
   if (width < 700) treeW = 200;
-  int listH = (int)(height * 0.48);
+  // Sin panel de vista previa: la lista ocupa todo el alto disponible.
+  int listH = height;
   if (listH < 120) listH = 120;
   if (g_app.tree) MoveWindow(g_app.tree, 0, barH, treeW, height, TRUE);
   if (g_app.list) MoveWindow(g_app.list, treeW, barH, width - treeW, listH, TRUE);
-  int labelH = 18;
-  if (s_bodyLabel)
-    MoveWindow(s_bodyLabel, treeW + 4, barH + listH + 2, width - treeW - 8, labelH, TRUE);
-  if (g_app.body)
-    MoveWindow(g_app.body, treeW, barH + listH + labelH, width - treeW,
-               height - listH - labelH > 0 ? height - listH - labelH : 0, TRUE);
   if (g_app.status) MoveWindow(g_app.status, 0, rc.bottom - statusH, width, statusH, TRUE);
 }
 
@@ -204,8 +196,80 @@ static void updateCounts() {
   SendMessageW(g_app.status, SB_SETTEXTW, 2, (LPARAM)folderText.c_str());
 }
 
+// El mensaje se abre en su propia ventana, y solo cuando se pide: nada de
+// vista previa en la ventana principal.
+static HWND s_msgWindow = nullptr;
+static HWND s_msgEdit = nullptr;
+
+static void layoutMessageWindow() {
+  if (!s_msgWindow || !s_msgEdit) return;
+  RECT rc;
+  GetClientRect(s_msgWindow, &rc);
+  MoveWindow(s_msgEdit, 0, 0, rc.right, rc.bottom, TRUE);
+}
+
+static LRESULT CALLBACK messageEditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam,
+                                        UINT_PTR, DWORD_PTR) {
+  if (msg == WM_KEYDOWN && wParam == VK_ESCAPE) {
+    if (s_msgWindow) ShowWindow(s_msgWindow, SW_HIDE);
+    return 0;
+  }
+  return DefSubclassProc(hwnd, msg, wParam, lParam);
+}
+
+static LRESULT CALLBACK messageProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+  switch (msg) {
+    case WM_SIZE:
+      layoutMessageWindow();
+      return 0;
+    case WM_SETFOCUS:
+      if (s_msgEdit) SetFocus(s_msgEdit);
+      return 0;
+    case WM_CLOSE:
+      ShowWindow(hwnd, SW_HIDE);
+      return 0;
+    case WM_DESTROY:
+      s_msgWindow = nullptr;
+      s_msgEdit = nullptr;
+      g_app.body = nullptr;
+      return 0;
+    default:
+      break;
+  }
+  return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+static void ensureMessageWindow() {
+  if (s_msgWindow) return;
+  WNDCLASSEXW wc;
+  ZeroMemory(&wc, sizeof wc);
+  wc.cbSize = sizeof wc;
+  wc.lpfnWndProc = messageProc;
+  wc.hInstance = g_app.hinst;
+  wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+  wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+  wc.lpszClassName = L"OlProduccionesCorreoMensaje";
+  RegisterClassExW(&wc);
+  s_msgWindow = CreateWindowExW(WS_EX_APPWINDOW, L"OlProduccionesCorreoMensaje", L"Mensaje",
+                                WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 780, 620,
+                                g_app.main, nullptr, g_app.hinst, nullptr);
+  if (!s_msgWindow) return;
+  s_msgEdit = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
+                              WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_MULTILINE | ES_READONLY |
+                                  WS_VSCROLL | ES_AUTOVSCROLL,
+                              0, 0, 100, 100, s_msgWindow, (HMENU)IDC_EDIT_BODY, g_app.hinst,
+                              nullptr);
+  if (s_msgEdit) {
+    if (g_app.font) SendMessageW(s_msgEdit, WM_SETFONT, (WPARAM)g_app.font, TRUE);
+    SetWindowSubclass(s_msgEdit, messageEditProc, 2, 0);
+  }
+  g_app.body = s_msgEdit;
+  layoutMessageWindow();
+}
+
 static void showMessageBody() {
-  if (!g_app.body) return;
+  ensureMessageWindow();
+  if (!s_msgEdit) return;
   const FullMessage& m = g_app.current;
   std::wstring text;
   text += L"De: ";
@@ -226,10 +290,16 @@ static void showMessageBody() {
     }
     text += L"Pulse Control J para guardarlos.\r\n";
   }
-  SetWindowTextW(g_app.body, text.c_str());
-  SendMessageW(g_app.body, EM_SETSEL, 0, 0);
-  SendMessageW(g_app.body, EM_SCROLLCARET, 0, 0);
-  NotifyWinEvent(EVENT_OBJECT_VALUECHANGE, g_app.body, OBJID_CLIENT, CHILDID_SELF);
+  SetWindowTextW(s_msgEdit, text.c_str());
+  std::wstring titulo = L"Mensaje";
+  if (!m.info.subject.empty()) titulo += L": " + widen(m.info.subject);
+  SetWindowTextW(s_msgWindow, titulo.c_str());
+  ShowWindow(s_msgWindow, SW_SHOW);
+  SetForegroundWindow(s_msgWindow);
+  SendMessageW(s_msgEdit, EM_SETSEL, 0, 0);
+  SendMessageW(s_msgEdit, EM_SCROLLCARET, 0, 0);
+  SetFocus(s_msgEdit);
+  NotifyWinEvent(EVENT_OBJECT_VALUECHANGE, s_msgEdit, OBJID_CLIENT, CHILDID_SELF);
 }
 
 static int selectedMessageIndex();
@@ -288,32 +358,6 @@ static int selectedMessageIndex() {
   return idx;
 }
 
-// Vista previa: al moverse por la lista se llena el panel de lectura sin abrir
-// el mensaje y sin marcarlo como leído.
-static void startPreview(HWND hwnd) {
-  if (!hwnd) return;
-  SetTimer(hwnd, kTimerPreview, 350, nullptr);
-}
-
-static void showPreviewNow() {
-  int idx = selectedMessageIndex();
-  if (idx < 0) return;
-  const MessageSummary& m = g_app.messages[(size_t)idx];
-  std::string key = cacheKey(g_app.accountIndex, g_app.folder, m.uid);
-  auto it = s_bodyCache.find(key);
-  if (it != s_bodyCache.end()) {
-    g_app.current = it->second;
-    showMessageBody();
-    return;
-  }
-  Job job;
-  job.kind = JOB_MESSAGE;
-  job.accountIndex = g_app.accountIndex;
-  job.folder = g_app.folder;
-  job.uid = m.uid;
-  job.markSeen = false;
-  launchJob(job);
-}
 
 // Recorrido de paneles: barra de botones, carpetas, lista y lectura.
 static void movePaneFocus(HWND desde, bool atras) {
@@ -509,7 +553,6 @@ void applyJobResult(JobResult* r) {
       }
       g_app.messages = r->messages;
       fillMessageList();
-      startPreview(g_app.main);
       break;
     }
     case JOB_MESSAGE: {
@@ -585,7 +628,6 @@ void applyJobResult(JobResult* r) {
       }
       g_app.messages = r->messages;
       fillMessageList();
-      startPreview(g_app.main);
       wchar_t buf[128];
       swprintf_s(buf, L"%d resultados", (int)g_app.messages.size());
       announce(buf);
@@ -710,8 +752,12 @@ static void handleMenu(int id) {
       announce(L"Lista de mensajes");
       break;
     case IDM_VIEW_BODY:
-      SetFocus(g_app.body);
-      announce(L"Lectura del mensaje");
+      if (g_app.body) {
+        SetFocus(g_app.body);
+        announce(L"Lectura del mensaje");
+      } else {
+        announce(L"No hay ningún mensaje abierto. Pulse Enter sobre un mensaje para abrirlo.");
+      }
       break;
     case IDM_HELP_KEYS:
       showKeysDialog(g_app.main);
@@ -743,13 +789,8 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                       0, 0, 100, 100, hwnd, (HMENU)IDC_LIST_MESSAGES, g_app.hinst, nullptr);
       g_app.list = GetDlgItem(hwnd, IDC_LIST_MESSAGES);
       ListView_SetExtendedListViewStyle(g_app.list, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
-      s_bodyLabel = CreateWindowExW(0, L"STATIC", L"Lectura del mensaje:", WS_CHILD | WS_VISIBLE,
-                                   0, 0, 10, 10, hwnd, (HMENU)kIdBodyLabel, g_app.hinst, nullptr);
-      CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"",
-                      WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_MULTILINE | ES_READONLY | WS_VSCROLL |
-                          ES_AUTOVSCROLL,
-                      0, 0, 100, 100, hwnd, (HMENU)IDC_EDIT_BODY, g_app.hinst, nullptr);
-      g_app.body = GetDlgItem(hwnd, IDC_EDIT_BODY);
+      // Sin panel de lectura: el mensaje se abre en su propia ventana.
+      g_app.body = nullptr;
       crearBotonera(hwnd, g_app.hinst);
       g_app.status = CreateStatusWindowW(WS_CHILD | WS_VISIBLE | SBARS_SIZEGRIP, L"Listo", hwnd,
                                          IDC_STATUSBAR);
@@ -841,11 +882,6 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
         comprobarActualizacionAlArrancar();
         return 0;
       }
-      if (wParam == kTimerPreview) {
-        KillTimer(hwnd, kTimerPreview);
-        showPreviewNow();
-        return 0;
-      }
       break;
     case WM_NOTIFY: {
       NMHDR* hdr = (NMHDR*)lParam;
@@ -883,7 +919,6 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
           NMLISTVIEW* nv = (NMLISTVIEW*)lParam;
           if ((nv->uChanged & LVIF_STATE) && (nv->uNewState & LVIS_SELECTED) &&
               !(nv->uOldState & LVIS_SELECTED) && !s_suppressPreview) {
-            startPreview(g_app.main);
           }
           return 0;
         }
@@ -898,8 +933,7 @@ static LRESULT CALLBACK mainProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
             g_app.sortAscending = (col != 2);
           }
           fillMessageList();
-          startPreview(g_app.main);
-          const wchar_t* nombres[4] = {L"remitente", L"asunto", L"fecha", L"estado"};
+              const wchar_t* nombres[4] = {L"remitente", L"asunto", L"fecha", L"estado"};
           wchar_t aviso[128];
           swprintf_s(aviso, L"Ordenado por %s, %s", nombres[col],
                      g_app.sortAscending ? L"ascendente" : L"descendente");
@@ -979,8 +1013,9 @@ void fillDemoData() {
   }
   const char* cuerpos[3] = {
       "Hola Ana, esta es la ventana del gestor de correo.\n\n"
-      "Arriba a la izquierda están las carpetas; a la derecha, la lista de mensajes, y abajo el "
-      "texto del mensaje. Se maneja con Tab, las flechas y Enter, y el lector de pantalla lee todo.",
+      "Arriba a la izquierda están las carpetas y a la derecha la lista de mensajes. Al moverse "
+      "por la lista no se abre nada: el mensaje se abre con Enter, en su propia ventana. Se "
+      "maneja con Tab, las flechas y Enter, y el lector de pantalla lee todo.",
       "Hola Ana: esta es la programación de la semana, con los horarios de los programas y las "
       "repetidoras.",
       "Hola Ana: te mando el archivo de prueba adjunto para que veas cómo se guarda."};
