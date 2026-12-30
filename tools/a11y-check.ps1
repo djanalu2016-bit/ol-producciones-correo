@@ -173,6 +173,30 @@ function RevisarCuentas {
 }
 
 
+
+function LeerPanelLectura {
+  # El panel de lectura es un control de solo lectura: Windows lo expone como
+  # Document o como Edit segun la version, asi que se prueban los dos y se lee
+  # con TextPattern, que es lo que usa el lector de pantalla.
+  param($Ventana)
+  if (-not $Ventana) { return "" }
+  $els = $Ventana.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+  foreach ($el in $els) {
+    $ct = $el.Current.ControlType.ProgrammaticName
+    $n = $el.Current.Name
+    if ($n -like '*Lectura del mensaje*' -and ($ct -like '*Document*' -or $ct -like '*Edit*')) {
+      try {
+        $tp = $el.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern)
+        return $tp.DocumentRange.GetText(-1)
+      } catch { }
+      try {
+        return $el.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
+      } catch { }
+    }
+  }
+  return ""
+}
+
 function RevisarVistaPrevia {
   # Ventana principal en modo demostracion: barra de botones, carpetas en
   # espanol y vista previa al moverse por la lista.
@@ -212,16 +236,12 @@ function RevisarVistaPrevia {
   else { $lineas.Add("FALLO la carpeta de entrada no aparece como 'Bandeja de entrada'"); $problemas++ }
 
   # panel de lectura antes de moverse
-  $lectura = $null
-  foreach ($el in $todos) {
-    if ($el.Current.ControlType.ProgrammaticName -like '*Edit' -and $el.Current.Name -like '*Lectura del mensaje*') { $lectura = $el }
-  }
-  if (-not $lectura) {
-    $lineas.Add("FALLO no se encontro el panel de lectura")
+  $antes = LeerPanelLectura -Ventana $win
+  if (-not $antes) {
+    $lineas.Add("FALLO no se encontro el panel de lectura o esta vacio")
     Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
     return @{ lineas = $lineas; problemas = ($problemas + 1) }
   }
-  $antes = $lectura.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
 
   # moverse a otro mensaje de la lista (equivale a bajar con la flecha)
   $items = @()
@@ -235,13 +255,7 @@ function RevisarVistaPrevia {
     $objetivo = $items[$items.Count - 1]
     $objetivo.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
     Start-Sleep -Milliseconds 2500
-    $todos2 = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
-    $despues = ""
-    foreach ($el in $todos2) {
-      if ($el.Current.ControlType.ProgrammaticName -like '*Edit' -and $el.Current.Name -like '*Lectura del mensaje*') {
-        $despues = $el.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
-      }
-    }
+    $despues = LeerPanelLectura -Ventana $win
     if ($despues -and $despues -ne $antes) {
       $lineas.Add("OK al moverse por la lista cambia el panel de lectura sin abrir el mensaje")
       $corto = $despues.Substring(0, [Math]::Min(90, $despues.Length)) -replace "`r`n", ' / '
