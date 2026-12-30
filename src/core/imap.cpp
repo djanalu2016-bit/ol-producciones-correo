@@ -1,4 +1,5 @@
 #include "imap.h"
+#include "oauth.h"
 
 #include <algorithm>
 #include <cctype>
@@ -566,6 +567,35 @@ bool ImapClient::connect(std::string& err) {
 
 bool ImapClient::login(std::string& err) {
   if (!d_->connected) { err = "Sin conexion con el servidor."; return false; }
+  // Con la cuenta de Google el permiso viaja como "oauth2:<permiso>" y se usa
+  // XOAUTH2, que es lo que acepta Gmail para IMAP.
+  const std::string kOauthPrefix = "oauth2:";
+  if (d_->password.compare(0, kOauthPrefix.size(), kOauthPrefix) == 0) {
+    std::string token = d_->password.substr(kOauthPrefix.size());
+    std::string e;
+    std::string tag = d_->nextTag();
+    if (!d_->writeRaw(tag + " AUTHENTICATE XOAUTH2 " + oauthXoauth2(d_->user, token) + "\r\n", e)) {
+      err = e;
+      return false;
+    }
+    while (true) {
+      Response rr;
+      if (!readResponse(*d_->reader, rr, err)) return false;
+      if (rr.kind == '+') {
+        // El servidor pide el detalle del error: se responde vacio para cerrar.
+        if (!d_->writeRaw("\r\n", e)) { err = e; return false; }
+        continue;
+      }
+      if (rr.kind == 0 && rr.tag == tag) {
+        if (!iequals(rr.status, "OK")) {
+          err = "Google no acepto el permiso de la cuenta. Hay que volver a entrar con Google.";
+          return false;
+        }
+        d_->loggedIn = true;
+        return true;
+      }
+    }
+  }
   std::vector<Response> un;
   Response tagged;
   bool logindisabled = d_->hasCap("LOGINDISABLED");
