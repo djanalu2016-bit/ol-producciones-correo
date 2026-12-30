@@ -4,11 +4,41 @@
 #include <string>
 #include <thread>
 
+#include <ctime>
+
+#include "oauth_win.h"
 #include "ui.h"
 #include "util.h"
 
+#ifndef CORREO_GOOGLE_CLIENT_ID
+#define CORREO_GOOGLE_CLIENT_ID ""
+#endif
+#ifndef CORREO_GOOGLE_CLIENT_SECRET
+#define CORREO_GOOGLE_CLIENT_SECRET ""
+#endif
+
 namespace correo {
 namespace ui {
+
+// Antes de conectar: si la cuenta entra con Google y el permiso vencio, se pide
+// uno nuevo con el que quedo guardado. Asi Ana no tiene que hacer nada.
+static bool prepararCuenta(Account& acct, std::string& err) {
+  if (!acct.useOAuth) return true;
+  if (CORREO_GOOGLE_CLIENT_ID[0] == 0) {
+    err = "Esta instalación no tiene configurado el acceso con Google.";
+    return false;
+  }
+  long long ahora = (long long)time(nullptr);
+  if (!acct.oauthAccessToken.empty() && acct.oauthExpiresAt > ahora + 60) return true;
+  OAuthTokens t;
+  if (!oauthRefresh(CORREO_GOOGLE_CLIENT_ID, CORREO_GOOGLE_CLIENT_SECRET, acct.oauthRefreshToken, t,
+                    err))
+    return false;
+  acct.oauthAccessToken = t.accessToken;
+  acct.oauthExpiresAt = t.expiresAt;
+  if (!t.refreshToken.empty()) acct.oauthRefreshToken = t.refreshToken;
+  return true;
+}
 
 void launchJob(const Job& job) {
   HWND target = g_app.main;
@@ -25,8 +55,19 @@ void launchJob(const Job& job) {
     try {
       if (copy->accountIndex >= 0 && copy->accountIndex < (int)g_app.cfg.accounts.size()) {
         Account acct = g_app.cfg.accounts[(size_t)copy->accountIndex];
-        MailService svc(acct);
         std::string err;
+        bool cuentaLista = prepararCuenta(acct, err);
+        if (cuentaLista && acct.useOAuth) {
+          // El permiso nuevo se guarda en la cuenta para no pedirlo en cada tarea.
+          Account& guardada = g_app.cfg.accounts[(size_t)copy->accountIndex];
+          guardada.oauthAccessToken = acct.oauthAccessToken;
+          guardada.oauthExpiresAt = acct.oauthExpiresAt;
+          guardada.oauthRefreshToken = acct.oauthRefreshToken;
+        }
+        if (!cuentaLista) {
+          r->ok = false;
+        } else {
+        MailService svc(acct);
         switch (copy->kind) {
           case JOB_TEST_ACCOUNT:
             r->ok = svc.testConnection(err);
@@ -63,6 +104,7 @@ void launchJob(const Job& job) {
           default:
             err = "Tarea desconocida.";
             break;
+        }
         }
         r->error = widen(err);
       } else {
