@@ -6,9 +6,19 @@
 #include <string>
 #include <vector>
 
+#include "oauth_win.h"
 #include "resource.h"
 #include "ui.h"
 #include "util.h"
+
+// Datos del cliente de Google. Se pasan al compilar (nunca quedan en el
+// repositorio ni en un archivo de texto); si no estan, el boton lo avisa.
+#ifndef CORREO_GOOGLE_CLIENT_ID
+#define CORREO_GOOGLE_CLIENT_ID ""
+#endif
+#ifndef CORREO_GOOGLE_CLIENT_SECRET
+#define CORREO_GOOGLE_CLIENT_SECRET ""
+#endif
 
 namespace correo {
 namespace ui {
@@ -147,6 +157,41 @@ INT_PTR CALLBACK accountsProc(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam) 
         applyDefaultsFor(dlg, L"");
         setStatus(dlg, L"Cuenta nueva: escriba el correo y la contraseña.");
         SetFocus(GetDlgItem(dlg, IDC_ACC_EMAIL));
+        return TRUE;
+      }
+      if (id == IDC_ACC_GOOGLE) {
+        if (CORREO_GOOGLE_CLIENT_ID[0] == 0) {
+          setStatus(dlg, L"Esta instalación no tiene configurado el acceso con Google.");
+          return TRUE;
+        }
+        setStatus(dlg, L"Se abre el navegador. Entre con su cuenta de Google y vuelva al programa.");
+        OAuthTokens tokens;
+        std::string err;
+        if (!oauthSignIn(dlg, CORREO_GOOGLE_CLIENT_ID, CORREO_GOOGLE_CLIENT_SECRET, tokens, err)) {
+          setStatus(dlg, widen(err).c_str());
+          return TRUE;
+        }
+        Account a = readAccount(dlg, st->index >= 0 && st->index < (int)st->cfg->accounts.size()
+                                         ? &st->cfg->accounts[(size_t)st->index]
+                                         : nullptr);
+        a.useOAuth = true;
+        a.oauthRefreshToken = tokens.refreshToken;
+        a.oauthAccessToken = tokens.accessToken;
+        a.oauthExpiresAt = tokens.expiresAt;
+        a.password.clear();
+        setText(dlg, IDC_ACC_PASS, L"");
+        if (st->index >= 0 && st->index < (int)st->cfg->accounts.size())
+          st->cfg->accounts[(size_t)st->index] = a;
+        else {
+          st->cfg->accounts.push_back(a);
+          st->index = (int)st->cfg->accounts.size() - 1;
+        }
+        std::string errGuardar;
+        if (!saveConfig(*st->cfg, errGuardar))
+          setStatus(dlg, widen(errGuardar).c_str());
+        else
+          setStatus(dlg, L"Listo: esta cuenta entra con Google, sin contraseña.");
+        fillCombo(dlg, st);
         return TRUE;
       }
       if (id == IDC_ACC_EMAIL && code == EN_CHANGE) {
