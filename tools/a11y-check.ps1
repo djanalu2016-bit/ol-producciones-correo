@@ -245,7 +245,7 @@ function RevisarApertura {
   $nombres = @{}
   foreach ($el in $todos) { $n = $el.Current.Name; if ($n) { $nombres[$n] = $true } }
 
-  foreach ($b in @('Nuevo', 'Responder', 'Reenviar', 'Eliminar', 'Actualizar')) {
+  foreach ($b in @('Abrir', 'Nuevo', 'Responder', 'Reenviar', 'Eliminar', 'Actualizar')) {
     if ($nombres.ContainsKey($b)) { $lineas.Add("OK el boton '$b' existe y tiene nombre") }
     else { $lineas.Add("FALTA el boton '$b' de la barra"); $problemas++ }
   }
@@ -293,11 +293,14 @@ function RevisarApertura {
     $problemas++
   }
 
-  # Enter abre el mensaje en su propia ventana.
+  # El boton Abrir abre el mensaje en su propia ventana (lo mismo que Enter).
   try {
-    $objetivo.SetFocus()
-    Start-Sleep -Milliseconds 400
-    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+    $abrir = $null
+    foreach ($el in $todos) {
+      if ($el.Current.Name -eq 'Abrir' -and $el.Current.ControlType.ProgrammaticName -like '*Button') { $abrir = $el; break }
+    }
+    if (-not $abrir) { throw "no se encontro el boton Abrir" }
+    $abrir.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     Start-Sleep -Milliseconds 2500
     $texto = ""
     $titulo = ""
@@ -305,7 +308,7 @@ function RevisarApertura {
       if ($v.Current.Name -like 'Mensaje*') { $titulo = $v.Current.Name; $texto = TextoDeVentana -Ventana $v }
     }
     if ($titulo -and $texto -match 'De:') {
-      $lineas.Add("OK Enter abre el mensaje en su propia ventana: '$titulo'")
+      $lineas.Add("OK el boton Abrir abre el mensaje en su propia ventana: '$titulo'")
       $corto = $texto.Substring(0, [Math]::Min(90, $texto.Length)) -replace "`r`n", ' / '
       $lineas.Add("  lectura: '$corto'")
       [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
@@ -315,11 +318,11 @@ function RevisarApertura {
       if ($quedan -eq 0) { $lineas.Add("OK Escape cierra la ventana del mensaje") }
       else { $lineas.Add("AVISO la ventana del mensaje sigue abierta despues de Escape") }
     } else {
-      $lineas.Add("FALLO Enter no abrio la ventana del mensaje")
+      $lineas.Add("FALLO el boton Abrir no abrio la ventana del mensaje")
       $problemas++
     }
   } catch {
-    $lineas.Add("FALLO no se pudo probar Enter: $($_.Exception.Message)")
+    $lineas.Add("FALLO no se pudo probar el boton Abrir: $($_.Exception.Message)")
     $problemas++
   }
 
