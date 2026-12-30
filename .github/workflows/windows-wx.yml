@@ -15,10 +15,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: C:\vcpkg\installed
-          key: vcpkg-wx-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-wx-static-${{ hashFiles('vcpkg.json') }}
 
       - name: Instalar wxWidgets
-        run: vcpkg install --triplet x64-windows
+        run: vcpkg install --triplet x64-windows-static
 
       - name: Configurar CMake
         shell: pwsh
@@ -27,15 +27,26 @@ jobs:
           ForEach-Object { $_.Value } | Sort-Object -Descending | Select-Object -First 1
           Write-Output "Generador de Visual Studio: $g"
           $args = @('-S','.','-B','build-wx','-A','x64',
-            '-DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake','-DCORREO_UI=wx')
+            '-DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake','-DVCPKG_TARGET_TRIPLET=x64-windows-static','-DCORREO_UI=wx')
           if ($g) { cmake @args -G $g } else { cmake @args }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Compilar la ventana con wxWidgets
         run: cmake --build build-wx --config Release --parallel
 
-      - name: Guardar el ejecutable
+      - name: Instalar Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Compilar el instalador
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\ol-producciones-correo-wx.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Guardar el instalador
         uses: actions/upload-artifact@v4
         with:
           name: correo-wx
-          path: build-wx/Release/*.exe
+          path: |
+            dist-wx/*.exe
+            build-wx/Release/*.exe
