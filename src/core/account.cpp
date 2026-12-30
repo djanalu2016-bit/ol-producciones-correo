@@ -169,6 +169,8 @@ bool saveConfigTo(const std::string& path, const AppConfig& cfg, std::string& er
     writeKV(os, "smtpStartTls", a.smtpStartTls ? "1" : "0");
     writeKV(os, "user", a.user);
     writeKV(os, "pass", protectSecret(a.password));
+    writeKV(os, "oauth", a.useOAuth ? "1" : "0");
+    writeKV(os, "refresh", protectSecret(a.oauthRefreshToken));
     writeKV(os, "sentFolder", a.sentFolder);
     writeKV(os, "draftsFolder", a.draftsFolder);
     writeKV(os, "trashFolder", a.trashFolder);
@@ -212,6 +214,8 @@ bool loadConfigFrom(const std::string& path, AppConfig& cfg, std::string& err) {
       else if (k == "smtpStartTls") cur.smtpStartTls = (v == "1");
       else if (k == "user") cur.user = v;
       else if (k == "pass") cur.password = unprotectSecret(v);
+      else if (k == "oauth") cur.useOAuth = (v == "1");
+      else if (k == "refresh") cur.oauthRefreshToken = unprotectSecret(v);
       else if (k == "sentFolder") cur.sentFolder = v;
       else if (k == "draftsFolder") cur.draftsFolder = v;
       else if (k == "trashFolder") cur.trashFolder = v;
