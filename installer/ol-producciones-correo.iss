@@ -2,7 +2,7 @@
 ; Se compila con Inno Setup 6: ISCC.exe installer\ol-producciones-correo.iss
 
 #define AppVisibleName "Ol Producciones"
-#define AppVersion "1.1.5"
+#define AppVersion "1.1.6"
 #define ExeName "OLProduccionesCorreo.exe"
 #define BuildDir "..\build\Release"
 
@@ -55,6 +55,7 @@ Source: "..\README.md"; DestDir: "{app}"; DestName: "LEAME.md"; Flags: ignorever
 Type: filesandordirs; Name: "{autopf}\OL Producciones Correo"
 Type: files; Name: "{commonprograms}\OL Producciones\OL Producciones (correo).lnk"
 Type: files; Name: "{commonprograms}\OL Producciones\Desinstalar OL Producciones (correo).lnk"
+Type: filesandordirs; Name: "{userprograms}\OL Producciones"
 Type: files; Name: "{autodesktop}\OL Producciones (correo).lnk"
 
 [Icons]
